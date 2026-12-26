@@ -757,6 +757,34 @@ progress { width: 100%; accent-color: #b59aff; height: 10px; }
 .game-menu { gap:8px; }
 @media (prefers-reduced-motion:reduce) { .ascension-meter span { transition:none; } }
 </style>
+<style>
+.mobile-tree-branches, .mobile-tree-return { display:none; }
+@media (max-width:850px) {
+ .mobile-tree-return { display:block; width:100%; min-height:44px; margin:12px 0 0; }
+ #panel-tree { min-width:0; }
+ #gamePanel:has(#panel-tree:not([hidden])) { width:calc(100% - 16px); max-width:650px; padding:12px; }
+ .tree-head { top:0; gap:8px; flex-wrap:wrap; }
+ .tree-intro { padding:8px 0; }
+ .mobile-tree-branches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 16px; }
+ .mobile-tree-branches button { display:flex; align-items:center; justify-content:space-between; gap:4px; margin:0; padding:10px; min-height:44px; text-align:left; font-size:14px; border-radius:12px; }
+ .mobile-tree-branches button[aria-pressed="true"] { border-color:#dfb461; background:#493720; color:#ffe4aa; }
+ .mobile-tree-branches small { color:#e5c486; font-size:11px; white-space:nowrap; }
+ .tree-scroll { overflow:visible; padding:0; }
+ .gold-tree { min-width:0; width:100%; display:flex; flex-direction:column; padding:12px; }
+ .gold-tree .tree-lines { display:none; }
+ .tree-root { order:-1; margin:0 auto 16px; }
+ .tree-limbs { display:block; }
+ .tree-limb { display:none; min-width:0; }
+ .tree-limb.mobile-selected { display:flex; flex-direction:column-reverse; gap:18px; position:relative; padding-left:16px; }
+ .tree-limb.mobile-selected::before { content:""; position:absolute; top:12px; bottom:10px; left:5px; width:3px; background:linear-gradient(#f3d18a,#936321); border-radius:4px; }
+ .tree-limb .limb-title { order:1; }
+ .tree-node { position:relative; min-height:0; padding:14px 12px; text-align:left; align-items:stretch; }
+ .tree-node::before { content:""; position:absolute; top:24px; left:-13px; width:12px; height:3px; background:#d2a454; border-radius:4px; }
+ .tree-node button { min-height:44px; width:100%; margin:8px 0 0; }
+ .tree-node h4 { margin:0 0 4px; }
+}
+@media (max-width:360px) { .mobile-tree-branches button { flex-wrap:wrap; } }
+</style>
 </head>
 <body>
 <header><h1>✦ <button id="titleShortcut" class="title-shortcut" aria-label="Open Johnson Powers">R</button>NG RELICS ✦</h1><p>Build your collection. Build your empire.</p></header>
@@ -1814,6 +1842,15 @@ function setupMenus() {
         '<button data-action="hardReset">Hard reset all progress</button>';
     $("closeGamePanel").onclick = () => $("gamePanel").close();
     content.addEventListener("click", e => {
+        if (e.target.closest("[data-tree-return]")) { $("gamePanel").scrollTop=0; return; }
+        const branch=e.target.closest("[data-tree-branch]");
+        if (branch) {
+            const index=Number(branch.dataset.treeBranch);
+            if (Number.isInteger(index) && index>=0 && index<treeBranchNames.length) {
+                selectedTreeBranch=index; renderTree(false); $("gamePanel").scrollTop=0;
+            }
+            return;
+        }
         const b = e.target.closest("button[data-action]");
         if (!b) return;
         const action = b.dataset.action, value = Number(b.dataset.value);
@@ -1838,7 +1875,7 @@ function showTree() {
     $("panel-tree").hidden = false;
     $("gamePanelTitle").textContent = "🌳 Rebirth Upgrade Tree";
     $("notice").textContent = "";
-    renderTree();
+    renderTree(false);
     $("gamePanel").scrollTop = 0;
 }
 function showRebirth() {
@@ -1848,9 +1885,21 @@ function showRebirth() {
     $("notice").textContent = "";
     $("gamePanel").scrollTop = 0;
 }
-function renderTree() {
+let selectedTreeBranch=0;
+const treeBranchNames=["Wealth","Discovery","Chamber","Roulette","Legacy"];
+const treeBranchLabels=["💰 Wealth","🍀 Discovery","🏛️ Chamber","🎰 Roulette","✦ Legacy"];
+function treeBranchNav() {
+    return treeBranchNames.map((branch,i)=>{
+        const nodes=treeNodes.filter(n=>n.branch===branch);
+        const current=nodes.reduce((s,n)=>s+level(n.id),0), max=nodes.reduce((s,n)=>s+n.max,0);
+        return '<button type="button" data-tree-branch="'+i+'" aria-pressed="'+(i===selectedTreeBranch)+'"><span>'+treeBranchLabels[i]+'</span><small>'+current+'/'+max+'</small></button>';
+    }).join("");
+}
+function renderTree(preserveScroll=true) {
     const oldScroll=$("goldTree")?.parentElement;
     const scrollX=oldScroll?.scrollLeft || 0, scrollY=oldScroll?.scrollTop || 0;
+    const panel=$("gamePanel"), previousPanelScroll=panel.scrollTop;
+    const hadTree=!!$("goldTree");
     const tree = $("panel-tree");
     tree.innerHTML = `
         <div class="tree-head">
@@ -1859,10 +1908,11 @@ function renderTree() {
         </div>
         <div class="tree-intro"><h3>Golden Ascension</h3>
         <p>Spend RP on permanent bonuses. Higher tiers cost more. The complete tree costs 1,000,000 RP. Follow each branch upward to unlock stronger upgrades and prepare for ascension.</p></div>
+        <nav class="mobile-tree-branches" aria-label="Upgrade tree branches">${treeBranchNav()}</nav>
         <div class="tree-scroll"><div class="gold-tree" id="goldTree">
             <svg class="tree-lines" aria-hidden="true"></svg>
             <div class="tree-limbs">${["Wealth","Discovery","Chamber","Roulette","Legacy"].map((branch, branchIndex) => `
-                <div class="tree-limb">
+                <div class="tree-limb ${branchIndex===selectedTreeBranch ? "mobile-selected" : ""}">
                     <h4 class="limb-title">${["💰 Wealth","🍀 Discovery","🏛️ Chamber","🎰 Roulette","✦ Legacy"][branchIndex]}</h4>
                     ${treeNodes.filter(n => n.branch === branch).reverse().map(n => {
                         const unlocked = nodeUnlocked(n), maxed = level(n.id) >= n.max;
@@ -1879,12 +1929,17 @@ function renderTree() {
                     }).join("")}
                 </div>`).join("")}</div>
             <div class="tree-root">✦ Ascension root</div>
-        </div></div>`;
+        </div></div>
+        <button type="button" class="mobile-tree-return" data-tree-return>↑ Choose another branch</button>`;
     const scroller=$("goldTree")?.parentElement;
     if (scroller) { scroller.scrollLeft=scrollX; scroller.scrollTop=scrollY; }
-    requestAnimationFrame(drawGoldTree);
+    requestAnimationFrame(()=>{
+        drawGoldTree();
+        if (preserveScroll && hadTree) panel.scrollTop=previousPanelScroll;
+    });
 }
 function drawGoldTree() {
+    if (window.matchMedia("(max-width: 850px)").matches) return;
     const canvas = $("goldTree");
     if (!canvas || !canvas.clientWidth) return;
     const svg = canvas.querySelector("svg");
