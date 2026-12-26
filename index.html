@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNG Relics</title>
+
+<style>
+
+
+.pedestal-room {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(140px,1fr));
+    gap: 22px;
+    padding: 25px 5px;
+    perspective: 700px;
+}
+
+.pedestal {
+    height: 175px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg,#292c43,#171925);
+    border-radius: 14px;
+    border: 1px solid #414561;
+    position: relative;
+    transition: .2s;
+}
+
+.pedestal:hover {
+    transform: translateY(-5px);
+    border-color: #bd9aff;
+}
+
+.relic-display {
+    font-size: 42px;
+    margin-bottom: 15px;
+    filter: drop-shadow(0 0 12px #a77cff);
+}
+
+.pedestal-base {
+    width: 85px;
+    height: 17px;
+    background: linear-gradient(90deg,#51446e,#b99aff,#51446e);
+    transform: perspective(100px) rotateX(12deg);
+    border-radius: 4px;
+    box-shadow: 0 8px 20px #000;
+}
+
+.pedestal-name {
+    font-size: 13px;
+    margin-top: 12px;
+    font-weight: bold;
+}
+
+.pedestal-income {
+    font-size: 11px;
+    color: #a9dcae;
+    margin-top: 5px;
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #10111a;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+header {
+    padding: 22px;
+    background: #191b29;
+    text-align: center;
+    border-bottom: 1px solid #34364c;
+}
+header h1 { margin: 0; color: #b99aff; }
+.stats {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+    padding: 20px;
+    flex-wrap: wrap;
+}
+.stat { text-align: center; }
+.stat strong { display: block; font-size: 23px; color: #b99aff; }
+main {
+    max-width: 950px;
+    margin: auto;
+    padding: 15px;
+}
+.panel {
+    background: #1b1d2c;
+    border: 1px solid #34364c;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+button {
+    background: #7953ce;
+    color: white;
+    border: 0;
+    border-radius: 9px;
+    padding: 13px 18px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+}
+button:hover { background: #966ff0; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+.roll {
+    width: 100%;
+    padding: 22px;
+    font-size: 20px;
+    background: #7953ce;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+    gap: 12px;
+}
+.relic {
+    background: #25283a;
+    border: 1px solid #454966;
+    border-radius: 12px;
+    padding: 15px;
+    text-align: center;
+}
+.relic.equipped { border-color: #b99aff; }
+.common { color: #bfc3cc; }
+.uncommon { color: #65d99b; }
+.rare { color: #60aaff; }
+.epic { color: #bd78ff; }
+.legendary { color: #ffbf54; }
+.mythic { color: #ff668c; }
+.secret { color: #ff4444; }
+.small { color: #a7a9bd; font-size: 13px; }
+#message {
+    text-align: center;
+    padding: 12px;
+    min-height: 45px;
+    color: #d4c4ff;
+}
+#rollEffect {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 10, 35, 0.92);
+    display: grid;
+    place-content: center;
+    text-align: center;
+    z-index: 9999;
+    color: #c7aaff;
+}
+
+#rollEffect[hidden] {
+    display: none;
+}
+
+#rollSymbol {
+    font-size: 85px;
+    animation: relicFloat 0.4s infinite alternate;
+}
+
+@keyframes relicFloat {
+    from { transform: scale(0.8) rotate(-8deg); }
+    to { transform: scale(1.15) rotate(8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #rollSymbol { animation: none; }
+}
+#rollEffect.legendary {
+    background: radial-gradient(circle, #795000, #171000);
+    color: gold;
+}
+
+#rollEffect.mythic {
+    background: radial-gradient(circle, #861738, #200713);
+    color: #ff709e;
+}
+
+#rollEffect.divine,
+#rollEffect.celestial,
+#rollEffect.cosmic {
+    background: radial-gradient(circle, #4930a0, #09051f);
+    color: #bfaaff;
+}
+
+#rollEffect.secret {
+    background: radial-gradient(circle, #a02030, #180006);
+    color: #ff6060;
+}
+
+#rollEffect.revealed #rollSymbol {
+    animation: revealPop 0.4s ease-out;
+}
+
+@keyframes revealPop {
+    from {
+        transform: scale(0.4);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #rollEffect.revealed #rollSymbol {
+        animation: none;
+    }
+}
+#autoRollButton {
+    background: #267a51;
+    width: 100%;
+    font-size: 16px;
+    padding: 15px;
+}
+
+#autoRollButton:hover {
+    background: #32a46d;
+}
+
+#autoRollButton.active {
+    background: #b33c50;
+}
+#sortRelics {
+    background: #25283a;
+    color: white;
+    border: 1px solid #7953ce;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 16px;
+    cursor: pointer;
+}
+.game-menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px;
+}
+
+.game-menu button {
+    background: #25283a;
+    border: 1px solid #7953ce;
+    border-radius: 12px;
+    padding: 12px 18px;
+}
+
+.game-menu button:hover {
+    background: #7953ce;
+}
+
+#gamePanel {
+    width: min(850px, 92vw);
+    max-height: 85vh;
+    background: #191b29;
+    color: white;
+    border: 1px solid #7953ce;
+    border-radius: 18px;
+    padding: 20px;
+    overflow-y: auto;
+    box-shadow: 0 0 35px #7953ce55;
+}
+
+#gamePanel::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+#closeGamePanel {
+    background: #a33448;
+}
+
+#gamePanel [hidden] {
+    display: none !important;
+}
+
+#gamePanel .panel {
+    margin-bottom: 0;
+}
+.pedestal-room {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 12px;
+    padding: 15px 5px;
+}
+
+.pedestal-room .pedestal {
+    flex: 0 0 140px;
+}
+
+.inventory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0 25px;
+}
+
+.inventory-actions button:first-child {
+    background: #a87920;
+}
+
+.inventory-actions button:last-child {
+    background: #a33448;
+}
+
+body { min-height: 100vh; }
+button, select { font: inherit; }
+button:focus-visible, select:focus-visible { outline: 2px solid #c7aaff; }
+dialog { margin: auto; }
+#rollEffect { pointer-events: none; }
+#notice { text-align: center; color: #d4c4ff; min-height: 1.5em; }
+.pedestal { min-width: 0; }
+.game-menu button { margin: 0; }
+.stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px;
+}
+
+.stat {
+    background: #25283a;
+    border: 1px solid #7953ce;
+    border-radius: 12px;
+    padding: 15px 22px;
+    min-width: 110px;
+    text-align: center;
+}
+
+.stat strong {
+    display: block;
+    color: #b99aff;
+    font-size: 24px;
+    margin-top: 8px;
+}
+#relicRoulette {
+    position: relative;
+    margin: 20px auto;
+    width: 100%;
+    max-width: 700px;
+    padding-top: 23px;
+    text-align: center;
+}
+
+#relicRoulette[hidden] {
+    display: none;
+}
+
+.roulette-window {
+    overflow: hidden;
+    border: 2px solid #7953ce;
+    border-radius: 14px;
+    background: #111322;
+    box-shadow: 0 0 20px #7953ce55;
+}
+
+#rouletteTape {
+    display: flex;
+    gap: 12px;
+    width: max-content;
+    padding: 12px;
+    will-change: transform;
+}
+
+.roulette-card {
+    flex: 0 0 110px;
+    width: 110px;
+    height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(145deg, #30334c, #191b2b);
+    border: 1px solid #454966;
+    border-radius: 10px;
+    padding: 6px;
+}
+
+.roulette-card .symbol {
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.roulette-card .name {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.roulette-card.winner {
+    border: 2px solid #ffd66b;
+    box-shadow: inset 0 0 18px #ffd66b55;
+    background: #423421;
+}
+
+.roulette-pointer {
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 20px solid #ffd66b;
+    z-index: 2;
+    filter: drop-shadow(0 0 5px #ffbd44);
+}
+
+.roulette-window::after {
+    content: "";
+    position: absolute;
+    top: 24px;
+    bottom: 25px;
+    left: 50%;
+    width: 2px;
+    background: #ffd66b88;
+    pointer-events: none;
+}
+
+.roulette-label {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #c7aaff;
+}
+
+#rouletteTape { position: relative; }
+.roulette-window::after { bottom: 27px; }
+.stat { overflow-wrap: anywhere; }
+.tree-head { position: sticky; top: -20px; z-index: 4; background: #191b29;
+    border: 1px solid #7953ce; padding: 12px; border-radius: 12px; }
+.tree-points { color: #ffd66b; font-weight: bold; }
+.tree-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(175px,1fr)); gap: 12px; }
+.tree-node { border: 1px solid #594881; border-radius: 12px; padding: 14px;
+    background: linear-gradient(145deg,#2c2842,#1d2031); }
+.tree-node.locked { opacity: .65; }
+.tree-node h4 { margin: 0 0 8px; color: #d4c4ff; }
+.tree-node button { margin: 4px 0; }
+.tree-branch { margin: 20px 0 8px; color: #b99aff; }
+.tree-head button { margin: 0 8px 0 0; }
+button:focus-visible, select:focus-visible { outline: 2px solid #c7aaff; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+}
+:root {
+    color-scheme: dark;
+    --bg: #0b0d18;
+    --surface: #171b2b;
+    --raised: #22273c;
+    --line: #383e58;
+    --text: #f1efff;
+    --muted: #a9b0ca;
+    --accent: #b5a0ff;
+    --gold: #e9bb61;
+}
+body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #292044 0, transparent 48%),
+                linear-gradient(160deg, #101322, var(--bg) 65%);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    line-height: 1.45;
+}
+header {
+    padding: 34px 16px 22px;
+    background: transparent;
+    border: 0;
+}
+header h1 {
+    font-size: clamp(26px, 5vw, 48px);
+    letter-spacing: .12em;
+    color: #e4d9ff;
+    text-shadow: 0 0 28px #9b76ff66;
+}
+header p { color: var(--muted); margin: 6px 0 0; }
+.stats {
+    max-width: 1050px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 10px;
+    padding: 12px 16px;
+}
+.stat {
+    min-width: 0;
+    padding: 13px 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: linear-gradient(150deg, #24283e, #171b2c);
+    color: var(--muted);
+    font-size: 13px;
+}
+.stat strong { color: #e2d7ff; font-size: clamp(17px, 2.4vw, 25px); margin-top: 4px; overflow-wrap: anywhere; }
+.stat-bonus strong { color: var(--gold); }
+.game-menu { max-width: 1050px; margin: 6px auto 4px; padding: 12px 16px; }
+button, select { font-family: inherit; }
+button {
+    border: 1px solid #8064c3;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #7654c1, #583b9d);
+    color: #fff;
+    box-shadow: 0 2px 8px #0003;
+    transition: background .15s, border-color .15s, transform .15s;
+}
+button:hover:not(:disabled) { background: #8062ce; border-color: #bca6ff; }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+button:disabled { opacity: .55; }
+.game-menu button {
+    background: #20253a;
+    border: 1px solid #444963;
+    border-radius: 999px;
+    padding: 10px 16px;
+}
+.game-menu button:hover { background: #383054; }
+main { padding: 12px 16px 36px; max-width: 950px; }
+.panel {
+    background: linear-gradient(155deg, #1d2135, #141827);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(15px, 3vw, 26px);
+    box-shadow: 0 12px 32px #0003;
+}
+main > .panel { text-align: center; }
+h2, h3, h4 { line-height: 1.25; }
+h2 { color: #e5dcff; }
+.small, .relic p, .tree-node p { color: var(--muted); }
+.roll, #autoRollButton { margin: 6px 0; }
+.roll { background: linear-gradient(110deg, #7250c0, #9566e3); }
+#autoRollButton { background: #1d6048; border-color: #38866b; }
+#autoRollButton.active { background: #953c53; border-color: #d26b82; }
+#message, #notice { color: #d7c8ff; overflow-wrap: anywhere; }
+#gamePanel {
+    width: min(1000px, 96vw);
+    max-height: 90vh;
+    padding: clamp(12px, 2.5vw, 24px);
+    border: 1px solid #51466f;
+    border-radius: 22px;
+    background: #141827;
+    color: var(--text);
+    box-shadow: 0 20px 70px #0009;
+    scrollbar-color: #584678 #171b2b;
+}
+#gamePanel::backdrop { background: #080912bd; backdrop-filter: blur(5px); }
+.panel-header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.panel-header h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); }
+#closeGamePanel { background: #683247; border-color: #94526a; }
+#gamePanel .panel { box-shadow: none; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr)); }
+.relic, .pedestal {
+    background: linear-gradient(150deg, #272c43, #1b2032);
+    border: 1px solid #3a405b;
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+}
+.relic { padding: 15px 10px; }
+.relic h2, .relic h3 { margin: 4px 0 8px; }
+.relic p { margin: 6px 0; font-size: 13px; }
+.relic button { max-width: 100%; }
+.pedestal { flex-shrink: 0; padding: 8px; text-align: center; }
+.pedestal-income { color: #a8e3bb; }
+.pedestal-room { scrollbar-color: #64528e #1b2032; }
+select, #sortRelics { background: #24283e; color: var(--text); border: 1px solid #51466f; border-radius: 10px; }
+.roulette-window { background: #101426; border-color: #55447d; }
+.roulette-card { background: linear-gradient(145deg, #30334c, #1b2033); }
+.roulette-pointer { border-top-color: var(--gold); }
+.tree-head {
+    position: sticky;
+    top: -24px;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #202034f5;
+    border: 1px solid #62503c;
+    border-radius: 13px;
+    padding: 10px 12px;
+    backdrop-filter: blur(8px);
+}
+.tree-points { color: var(--gold); }
+.tree-intro { text-align: center; padding: 10px 8px; }
+.tree-intro h3 { color: #ffe0a0; font-size: clamp(22px, 4vw, 34px); margin: 8px 0; }
+.tree-intro p { color: var(--muted); margin: 4px 0; }
+.tree-scroll { overflow-x: auto; scrollbar-color: #8b6837 #1c2030; }
+.gold-tree {
+    position: relative;
+    isolation: isolate;
+    min-width: 760px;
+    padding: 20px 14px 22px;
+    background: radial-gradient(ellipse at 50% 100%, #6b491f44, transparent 60%),
+                linear-gradient(180deg, #17192a, #1e2030);
+    border: 1px solid #51452f;
+    border-radius: 18px;
+}
+.tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; pointer-events: none; }
+.tree-lines path {
+    fill: none;
+    stroke: url(#goldStroke);
+    stroke-width: 5;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 4px #e8af4a88);
+}
+.tree-limbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 3vw, 36px); }
+.tree-limb { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+.limb-title { text-align: center; color: #ffda90; margin: 0; background: #242132; padding: 6px; border-radius: 20px; }
+.tree-node {
+    min-height: 194px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(155deg, #342b36, #222235);
+    border: 1px solid #a47d41;
+    border-radius: 16px;
+    padding: 12px 8px;
+    box-shadow: 0 0 16px #c18a3326, inset 0 0 14px #b9892c12;
+}
+.tree-node h4 { color: #ffe0a0; font-size: 17px; }
+.tree-node p { font-size: 13px; margin: 4px 0; }
+.tree-node.locked { border-color: #5e5360; background: #242436; }
+.tree-node.locked h4 { color: #b2a7bc; }
+.tree-node.maxed { border-color: #83c9a0; }
+.node-level { font-size: 12px; color: #e9bb61; margin: 6px 0; }
+.node-requirement { color: #cfb4a2 !important; }
+.tree-node button:not(:disabled) { background: linear-gradient(135deg, #806024, #59401d); border-color: #ba8f46; }
+.tree-root {
+    width: max-content;
+    margin: 34px auto 0;
+    padding: 10px 20px;
+    background: #3b2b1b;
+    border: 1px solid #c69a4d;
+    color: #ffe0a0;
+    border-radius: 999px;
+    font-weight: bold;
+    box-shadow: 0 0 20px #d6a34355;
+}
+@media (max-width: 560px) {
+    header { padding: 22px 12px 12px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .game-menu { gap: 6px; }
+    .game-menu button { padding: 8px 12px; font-size: 13px; }
+    .tree-head { top: -12px; }
+    .tree-node { min-height: 205px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+.home-extras {
+    max-width: 918px; margin: 0 auto 32px; padding: 18px;
+    background: linear-gradient(145deg,#1d2135,#15192a); border: 1px solid #383e58;
+    border-radius: 20px;
+}
+.world-banner {
+    padding: 12px 16px; border: 1px solid #665480; border-radius: 12px;
+    background: linear-gradient(110deg,#302744,#222a40); color: #e1d6ff; font-weight: 600;
+}
+body[data-world="golden-hour"] .world-banner { border-color: #e9bb61; background: #49351e; color: #ffe0a0; }
+body[data-world="cosmic-storm"] .world-banner, body[data-world="eclipse"] .world-banner {
+    border-color: #a486ff; background: linear-gradient(110deg,#442770,#202746);
+}
+body[data-world="time-rift"] .world-banner { border-color: #6dc8d7; }
+body[data-world="ancient-awakening"] .world-banner { border-color: #bfa578; }
+.home-details { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin: 16px 0; }
+.home-details > div { flex: 1 1 150px; }
+.home-details strong, .home-details span { display: block; }
+.feed { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.feed-item { white-space: nowrap; padding: 8px 12px; border-radius: 999px; background: #282b42; border: 1px solid #464b65; }
+.inventory-filters, .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.inventory-filters input, .inventory-filters select, #titleSelect {
+    background: #24283e; color: #f1efff; border: 1px solid #51466f; border-radius: 10px; padding: 10px;
+}
+.card-actions button { padding: 5px 10px; margin: 0; }
+.relic.rare, .roulette-card.rare { border-color: #598bc8; }
+.relic.cosmic, .roulette-card.cosmic { border-color: #a07ae8; box-shadow: inset 0 0 14px #a07ae82a; }
+.relic.gold, .roulette-card.gold { border-color: #e9bb61; box-shadow: inset 0 0 14px #e9bb6133; }
+.relic.mythic, .roulette-card.mythic { border-color: #ff87c5; box-shadow: inset 0 0 18px #ff87c544; }
+.roulette-card.winner { box-shadow: inset 0 0 22px #e9bb6155; }
+@keyframes discoveryGlow {
+    from { box-shadow: inset 0 0 8px #e9bb6144; }
+    to { box-shadow: inset 0 0 24px #e9bb6199, 0 0 16px #e9bb6155; }
+}
+.roulette-card.winner.gold, .roulette-card.winner.mythic {
+    animation: discoveryGlow 1.2s ease-in-out infinite alternate;
+}
+.roulette-card.winner.mythic { border-color: #ff87c5; }
+body[data-world="golden-hour"] { background: radial-gradient(ellipse at 50% 0%, #4a331e, #0b0d18 65%); }
+body[data-world="cosmic-storm"] { background: radial-gradient(ellipse at 50% 0%, #39235e, #0b0d18 65%); }
+body[data-world="eclipse"] { background: radial-gradient(ellipse at 50% 0%, #392336, #0b0d18 65%); }
+@media (prefers-reduced-motion: reduce) {
+    .roulette-card.winner { animation: none !important; }
+}
+progress { width: 100%; accent-color: #b59aff; height: 10px; }
+.achievement-card { text-align: left; }
+#challengeList { margin: 12px 0 24px; }
+@media (max-width: 960px) { .home-extras { margin: 0 16px 24px; } }
+
+
+.powers-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 12px; }
+.powers-fields label { display: grid; gap: 6px; color: var(--muted); }
+.powers-fields input { padding: 10px; border: 1px solid #51466f; border-radius: 10px; background: #24283e; color: white; font: inherit; }
+.title-shortcut { display: inline; background: none; border: 0; box-shadow: none; padding: 0; margin: 0;
+    color: inherit; font: inherit; letter-spacing: inherit; text-shadow: inherit; vertical-align: baseline; }
+.title-shortcut:hover:not(:disabled) { background: none; border: 0; }
+#panel-powers [data-action="hardReset"] { background: #84394f; border-color: #b65b75; }
+#gameConfirmDialog {
+    width: min(440px, 92vw); padding: 22px; color: var(--text);
+    background: linear-gradient(145deg,#24243b,#171b2c);
+    border: 1px solid #8066ad; border-radius: 18px; box-shadow: 0 20px 60px #0008;
+}
+#gameConfirmDialog::backdrop { background: #080912bd; backdrop-filter: blur(3px); }
+#gameConfirmDialog h2 { margin: 0 0 10px; }
+#gameConfirmDialog p { color: var(--muted); }
+.confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+#confirmNo { background: #30354c; border-color: #515873; }
+.inventory-pages { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 8px 0; }
+.inventory-pages button { padding: 6px 12px; }
+@media (prefers-reduced-motion: reduce) { #rouletteTape { will-change: auto; } }
+</style>
+</head>
+<body>
+<header><h1>✦ <button id="titleShortcut" class="title-shortcut" aria-label="Open Johnson Powers">R</button>NG RELICS ✦</h1><p>Build your collection. Build your empire.</p></header>
+
+<div class="stats">
+    <div class="stat">🪙 Coins<strong id="coins">100</strong></div>
+    <div class="stat">💰 Income / sec<strong id="income">0</strong></div>
+    <div class="stat">🍀 Luck<strong id="luck">1x</strong></div>
+    <div class="stat">♻️ Rebirths<strong id="rebirths">0</strong></div>
+    <div class="stat stat-bonus">✦ Permanent income<strong id="rebirthIncome">1x</strong></div>
+    <div class="stat stat-bonus">✦ Permanent luck<strong id="rebirthLuck">1x</strong></div>
+</div>
+<nav class="game-menu" aria-label="Game menus" id="menu"></nav>
+<main>
+<section class="panel">
+<h2>🎲 Summon Relic</h2>
+<p class="small" id="rollPrice">Cost: 25 coins per roll</p><p class="small" id="rollSpeed"></p>
+<button class="roll" id="rollButton">ROLL FOR A RELIC</button>
+<button id="autoRollButton">AUTO ROLL: OFF</button>
+<div id="relicRoulette">
+    <div class="roulette-pointer"></div>
+
+    <div class="roulette-window">
+        <div id="rouletteTape"></div>
+    </div>
+
+    <div class="roulette-label">Ready to roll</div>
+</div>
+<div id="message" role="status">Your next discovery awaits...</div>
+</section>
+</main>
+<dialog id="gamePanel" aria-labelledby="gamePanelTitle">
+<div class="panel-header"><h2 id="gamePanelTitle"></h2><button id="closeGamePanel">✕ Close</button></div>
+<div id="gamePanelContent"></div>
+<p id="notice" role="status"></p>
+</dialog>
+<dialog id="gameConfirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 id="confirmTitle"></h2><p id="confirmText"></p>
+    <div class="confirm-actions">
+        <button type="button" id="confirmNo" autofocus>Cancel</button>
+        <button type="button" id="confirmYes">Confirm</button>
+    </div>
+</dialog>
+<script>
+const relicNames = [
+    // 1–10
+    "Pebble", "Sandstone", "Pinecone", "Twig", "Acorn",
+    "Seashell", "Feather", "Dry Leaf", "Clay Ball", "Flint",
+
+    // 11–20
+    "Copper Coin", "Iron Nail", "Wooden Spoon", "Glass Bottle",
+    "Paper Map", "Leather Pouch", "Tin Cup", "Brass Bell",
+    "Wool Scarf", "Stone Bowl",
+
+    // 21–30
+    "Silver Ring", "Copper Bracelet", "Pocket Watch", "Compass",
+    "Sewing Needle", "Ceramic Vase", "Metal Lantern", "Wooden Chest",
+    "Steel Hammer", "Fishing Rod",
+
+    // 31–40
+    "Emerald", "Ruby", "Sapphire", "Amethyst", "Topaz",
+    "Garnet", "Opal", "Jade", "Quartz Crystal", "Onyx",
+
+    // 41–50
+    "Golden Crown", "Diamond Ring", "Silver Goblet", "Gold Bracelet",
+    "Pearl Necklace", "Jewel Box", "Royal Scepter", "Gold Chalice",
+    "Jeweled Tiara", "Diamond Pendant",
+
+    // 51–60
+    "Obsidian Statue", "Marble Bust", "Jade Figurine", "Bronze Dragon",
+    "Crystal Skull", "Ivory Chess King", "Stone Tablet", "Carved Totem",
+    "Porcelain Mask", "Silver Phoenix",
+
+    // 61–70
+    "Antique Telescope", "Brass Astrolabe", "Mechanical Clock",
+    "Silver Sextant", "Wooden Orrery", "Glass Hourglass",
+    "Ancient Sundial", "Copper Sextant", "Pocket Astrolabe", "Clockwork Compass",
+
+    // 71–80
+    "Velvet Robe", "Royal Cape", "Silk Gloves", "Golden Boots",
+    "Silver Helmet", "Diamond Armor", "Emerald Cloak", "Ruby Gauntlet",
+    "Sapphire Belt", "Amethyst Hood",
+
+    // 81–90
+    "Crystal Lantern", "Ruby Torch", "Emerald Lamp", "Sapphire Beacon",
+    "Moonstone Candle", "Opal Chandelier", "Golden Brazier",
+    "Silver Candelabra", "Glass Prism", "Obsidian Lamp",
+
+    // 91–100
+    "Ancient Scroll", "Royal Journal", "Leather Grimoire", "Silver Tome",
+    "Golden Manuscript", "Crystal Book", "Stone Codex", "Obsidian Tablet",
+    "Emerald Ledger", "Diamond Encyclopedia",
+
+    // 101–110
+    "Moon Rock", "Meteor Fragment", "Comet Sample", "Lunar Crystal",
+    "Solar Crystal", "Meteorite Cube", "Lunar Sphere", "Solar Orb",
+    "Meteorite Ring", "Moonstone Crown",
+
+    // 111–120
+    "Saturn Model", "Jupiter Model", "Mars Model", "Venus Model",
+    "Neptune Model", "Mercury Model", "Earth Globe", "Pluto Model",
+    "Solar System Model", "Galaxy Model",
+
+    // 121–130
+    "Space Helmet", "Astronaut Suit", "Lunar Rover", "Space Telescope",
+    "Satellite Dish", "Rocket Capsule", "Space Station Model",
+    "Ion Thruster", "Lunar Module", "Orbital Probe",
+
+    // 131–140
+    "Gravity Sphere", "Magnetic Cube", "Plasma Globe", "Energy Crystal",
+    "Electric Coil", "Plasma Cell", "Fusion Battery", "Gravity Anchor",
+    "Magnetic Ring", "Energy Prism",
+
+    // 141–150
+    "Neon Circuit", "Quantum Chip", "Photon Sensor", "Laser Lens",
+    "Quantum Processor", "Optical Transmitter", "Photon Battery",
+    "Quantum Memory", "Digital Core", "Hologram Projector",
+
+    // 151–160
+    "Dragon Egg", "Phoenix Feather", "Unicorn Horn", "Dragon Scale",
+    "Phoenix Egg", "Griffin Figurine", "Dragon Heart Crystal",
+    "Mermaid Pearl", "Fairy Lantern", "Hydra Statue",
+
+    // 161–170
+    "Frozen Crystal", "Glacier Stone", "Snow Globe", "Ice Crown",
+    "Frost Pendant", "Frozen Sphere", "Crystal Icicle", "Glacier Orb",
+    "Snowflake Necklace", "Ice Sculpture",
+
+    // 171–180
+    "Volcanic Glass", "Lava Stone", "Magma Crystal", "Ember Gem",
+    "Flame Orb", "Obsidian Crown", "Volcanic Heart Crystal",
+    "Molten Sphere", "Fire Opal", "Magma Cube",
+
+    // 181–190
+    "Ocean Pearl", "Coral Crown", "Abyssal Crystal", "Trident Figurine",
+    "Pearl Shell", "Deep Sea Compass", "Coral Statue", "Tidal Orb",
+    "Ocean Glass", "Abyssal Sphere",
+
+    // 191–200
+    "Thunder Crystal", "Lightning Orb", "Storm Sphere", "Thunderstone",
+    "Lightning Rod", "Storm Compass", "Static Crystal", "Thunder Drum",
+    "Storm Bell", "Electric Crown",
+
+    // 201–210
+    "Time Capsule", "Clockwork Sphere", "Temporal Clock", "Infinity Watch",
+    "Time Crystal", "Chronometer", "Epoch Dial", "Temporal Hourglass",
+    "Clockwork Crown", "Timekeeping Orb",
+
+    // 211–220
+    "Void Crystal", "Void Sphere", "Void Cube", "Void Ring",
+    "Void Crown", "Void Lantern", "Void Tablet", "Void Prism",
+    "Void Compass", "Void Crystal Skull",
+
+    // 221–230
+    "Nebula Crystal", "Nebula Orb", "Galaxy Crystal", "Galaxy Sphere",
+    "Star Fragment", "Stellar Crown", "Stellar Prism", "Cosmic Cube",
+    "Cosmic Ring", "Galaxy Skull",
+
+    // 231–240
+    "Antimatter Cell", "Antimatter Sphere", "Antimatter Cube",
+    "Antimatter Ring", "Quantum Sphere", "Quantum Cube", "Quantum Ring",
+    "Quantum Prism", "Quantum Crown", "Quantum Orb",
+
+    // 241–250
+    "Infinity Sphere", "Infinity Prism", "Infinity Ring",
+    "Infinity Crown", "Infinity Crystal", "Infinity Orb", "Infinity Core",
+    "Infinity Tablet", "Infinity Compass", "Infinity Statue",
+
+    // 251–260
+    "Black Hole Sphere", "Black Hole Crystal", "Black Hole Ring",
+    "Black Hole Core", "Black Hole Prism", "Black Hole Cube",
+    "Black Hole Orb", "Black Hole Crown", "Black Hole Tablet",
+    "Black Hole Statue",
+
+    // 261–270
+    "Universe Crystal", "Universe Sphere", "Universe Cube",
+    "Universe Ring", "Universe Crown", "Universe Core",
+    "Universe Orb", "Universe Prism", "Universe Tablet", "Universe Statue",
+
+    // 271–280
+    "Multiverse Crystal", "Multiverse Sphere", "Multiverse Cube",
+    "Multiverse Ring", "Multiverse Crown", "Multiverse Core",
+    "Multiverse Orb", "Multiverse Prism", "Multiverse Statue",
+    "Tylers Johnson"
+];
+
+const rarityGroups = [
+    "Common", "Basic", "Uncommon", "Polished",
+    "Rare", "Precious", "Antique", "Arcane",
+    "Enchanted", "Mystic", "Ancient", "Royal",
+    "Celestial", "Cosmic", "Astral", "Ethereal",
+    "Frozen", "Infernal", "Abyssal", "Storm",
+    "Temporal", "Void", "Galactic", "Quantum",
+    "Infinite", "Singularity", "Universal", "Transcendent"
+];
+
+const symbols = [
+    "🪨", "🪙", "💍", "💎",
+    "👑", "🗿", "⌛", "🧥",
+    "🏮", "📜", "☄️", "🪐",
+    "🚀", "🔮", "💠", "✨",
+    "🐉", "❄️", "🔥", "🌊",
+    "⚡", "🕰️", "🌑", "🌌",
+    "⚛️", "♾️", "🕳️", "🌠",
+    "💫", "👑"
+];
+
+const levels = [
+    "I", "II", "III", "IV", "V",
+    "VI", "VII", "VIII", "IX", "X"
+];
+
+const relics = relicNames.map((name, i) => {
+    const group = Math.floor(i / 10);
+    const last = i === relicNames.length - 1;
+
+    return {
+        name: name,
+
+        rarity: last
+            ? "Tyler Supreme"
+            : rarityGroups[group] + " " + levels[i % 10],
+
+        chance: Math.round(
+            2 * Math.pow(5e13, i / (relicNames.length - 1))
+        ),
+
+        income: Math.max(
+            1,
+            Math.round(
+                Math.pow(1e12, i / (relicNames.length - 1))
+            )
+        ),
+
+        emoji: symbols[group]
+    };
+});
+// Compact, backwards-compatible inventory saves. Equipment uses array positions.
+const relicIndexByName = new Map(relics.map((r,i) => [r.name,i]));
+let packedCache = "", packedDirty = false, saveTimer = null, refreshTimer = null;
+let inventoryPage = 0, inventorySearchTimer = null, renderedFeedKey = null;
+let bestDiscoveryArray = null, bestDiscoveryLength = -1, cachedBestDiscovery = null, reelNeedsSync = false;
+const inventoryPageSize = 80;
+function packItem(item) {
+    const index = relicIndexByName.get(item.name) ?? 511;
+    return String.fromCharCode(256 + index * 4 + (item.favorite ? 1 : 0) + (item.locked ? 2 : 0));
+}
+function packedInventory() {
+    if (packedDirty) {
+        const parts = new Array(collection.length);
+        for (let i = 0; i < collection.length; i++) parts[i] = packItem(collection[i]);
+        packedCache = parts.join("");
+        packedDirty = false;
+    }
+    return packedCache;
+}
+function unpackInventory(text) {
+    const result = new Array(text.length);
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i) - 256, index = code >> 2;
+        const r = relics[index] || {name:"Unknown Relic", rarity:"Legacy", chance:2, income:1, emoji:"💎"};
+        result[i] = {...r, id:"saved-" + i, favorite:!!(code & 1), locked:!!(code & 2)};
+    }
+    return result;
+}
+function scheduleSave() {
+    if (saveTimer !== null) return;
+    saveTimer = setTimeout(() => { saveTimer = null; saveGame(); }, 4000);
+}
+function queueRollRefresh() {
+    if (document.hidden) { scheduleSave(); return; }
+    if (refreshTimer === null) {
+        refreshTimer = setTimeout(() => { refreshTimer = null; render(); }, 250);
+    }
+    scheduleSave();
+}
+function setText(id, value) {
+    const el = $(id);
+    if (el && el.textContent !== String(value)) el.textContent = value;
+}
+function reelOffset(index) {
+    const width = $("relicRoulette").querySelector(".roulette-window").clientWidth;
+    // Match the 110px card, 12px gap and 12px tape padding in CSS.
+    return width / 2 - (12 + index * 122 + 55);
+}
+function centerReelCard(card) {
+    const tape = $("rouletteTape");
+    const index = Array.prototype.indexOf.call(tape.children, card);
+    const shift = reelOffset(Math.max(0,index));
+    tape.style.transform = "translateX(" + shift + "px)";
+    return shift;
+}
+function setReelCard(card, item) {
+    const tone = "roulette-card " + relicTone(item);
+    if (card.className !== tone) card.className = tone;
+    const symbol = card.children[0], name = card.children[1];
+    if (symbol.textContent !== item.emoji) symbol.textContent = item.emoji;
+    if (name.textContent !== item.name) name.textContent = item.name;
+}
+function prepareReel(items) {
+    const tape = $("rouletteTape");
+    if (tape.children.length !== items.length) {
+        const fragment = document.createDocumentFragment();
+        for (const item of items) fragment.appendChild(reelCard(item));
+        tape.replaceChildren(fragment);
+    } else {
+        for (let i = 0; i < items.length; i++) setReelCard(tape.children[i], items[i]);
+    }
+    return tape;
+}
+
+const SAVE_KEY = "rngRelicsSave";
+let coins = 100, luck = 1, luckLevel = 0, incomeLevel = 0, rebirths = 0;
+let collection = [], equipped = [], pedestalSlots = 5, slotLevel = 0;
+let discoveredRelics = [], claimedAchievements = [], maxSlots = 5;
+let rolling = false, autoRollTimer = null;
+let rebirthPoints = 0, treeLevels = {};
+const treeNodes = [
+    {id:"wealth", branch:"Wealth", name:"Income I", max:5, base:1, growth:1.55, effect:"Each level adds 25% permanent income."},
+    {id:"wealth2", branch:"Wealth", name:"Income II", max:5, base:12, growth:1.55, need:["wealth",3], effect:"Each level adds 50% permanent income."},
+    {id:"wealth3", branch:"Wealth", name:"Income III", max:3, base:35, growth:1.5, need:["wealth2",3], effect:"Each level adds 100% permanent income."},
+    {id:"luck", branch:"Discovery", name:"Fortune I", max:5, base:1, growth:1.55, effect:"Each level adds 10% to roll luck."},
+    {id:"luck2", branch:"Discovery", name:"Fortune II", max:4, base:12, growth:1.55, need:["luck",3], effect:"Each level adds 20% to roll luck."},
+    {id:"luck3", branch:"Discovery", name:"Fortune III", max:3, base:35, growth:1.5, need:["luck2",3], effect:"Each level adds 40% to roll luck."},
+    {id:"start", branch:"Chamber", name:"Starting Coins", max:5, base:1, growth:1.55, effect:"Start each rebirth with 500 extra coins per level."},
+    {id:"slots", branch:"Chamber", name:"Permanent Pedestals", max:3, base:10, growth:1.55, need:["start",2], effect:"Each level adds one starting pedestal."},
+    {id:"discount", branch:"Chamber", name:"Roll Discount", max:3, base:30, growth:1.5, need:["slots",2], effect:"Each level reduces roll cost by 10%."}
+];
+treeNodes.push(
+    {id:"wealth4", branch:"Wealth", name:"Income IV", max:3, base:110, growth:1.5, need:["wealth3",2], effect:"Each level adds 200% permanent income."},
+    {id:"luck4", branch:"Discovery", name:"Fortune IV", max:3, base:110, growth:1.5, need:["luck3",2], effect:"Each level adds 75% to tree roll luck."},
+    {id:"discount2", branch:"Chamber", name:"Roll Discount II", max:3, base:85, growth:1.5, need:["discount",2], effect:"Each level reduces roll cost by another 5%."}
+);
+treeNodes.push(
+    {id:"speed1", branch:"Roulette", name:"Quick Spin I", max:1, base:150, growth:1.5, need:["discount2",2], effect:"Reduces spin duration by 15%."},
+    {id:"speed2", branch:"Roulette", name:"Quick Spin II", max:1, base:300, growth:1.5, need:["speed1",1], effect:"Reduces spin duration by another 17%."},
+    {id:"speed3", branch:"Roulette", name:"Quick Spin III", max:1, base:600, growth:1.5, need:["speed2",1], effect:"Reduces spin duration by another 18%."},
+    {id:"speed4", branch:"Roulette", name:"Quick Spin IV", max:1, base:1200, growth:1.5, need:["speed3",1], effect:"Reduces spin duration by another 20%."}
+);
+const level = id => treeLevels[id] || 0;
+const startSlots = () => 5 + level("slots");
+const startCoins = () => 100 + 500 * level("start");
+const treeIncome = () => 1 + .25*level("wealth") + .5*level("wealth2") + level("wealth3") + 2*level("wealth4");
+const treeLuck = () => 1 + .1*level("luck") + .2*level("luck2") + .4*level("luck3") + .75*level("luck4");
+const rollCost = () => Math.max(1, Math.round(25 * (1 - .1*level("discount") - .05*level("discount2"))));
+function rollDuration() {
+    const duration = 1750 * Math.pow(.85, level("speed1")) * Math.pow(.83, level("speed2"))
+        * Math.pow(.82, level("speed3")) * Math.pow(.8, level("speed4")) * (activeWorldEvent().event?.speed || 1);
+    return Math.max(50, Math.round(duration / tuning.speed));
+}
+// Coin-shop upgrades grow gently so the rebirth income multiplier remains useful.
+function coinUpgradeCost(kind) {
+    const base = kind === "luck" ? 100 : kind === "income" ? 150 : 500;
+    const rank = kind === "luck" ? luckLevel : kind === "income" ? incomeLevel : slotLevel;
+    return Math.ceil(base * Math.pow(2.25, rank));
+}
+const nodeCost = n => 3 * n.base * Math.pow(5, level(n.id));
+const nodeUnlocked = n => !n.need || level(n.need[0]) >= n.need[1];
+
+const rebirthRequirement = () => 10000;
+// RP depends only on coins held. Tree prices and rebirth count do not affect it.
+const RP_BASE = 3;
+function pointReward(balance = coins) {
+    if (!Number.isFinite(balance) || balance < 10000) return 0;
+    return RP_BASE + Math.floor((balance - 10000) / 1000) * 0.25;
+}
+function pointThreshold(pointsAlready) {
+    if (pointsAlready < RP_BASE) return 10000;
+    return 10000 + (Math.floor((pointsAlready - RP_BASE) / 0.25) + 1) * 1000;
+}
+const formatRP = n => n.toLocaleString(undefined, {maximumFractionDigits: 2});
+const rebirthLuck = () => 1 + rebirths * .1;
+function getLuck() { return (1 + luckLevel * .25) * treeLuck() * rebirthLuck() * tuning.luck * (activeWorldEvent().event?.luck || 1); }
+const incomeMultiplier = () => (1 + rebirths) * treeIncome() * tuning.income * achievementIncome();
+const $ = id => document.getElementById(id);
+const format = n => Math.floor(n).toLocaleString();
+const message = text => { $("message").textContent = text; };
+function notify(text) {
+    if ($("gamePanel").open) $("notice").textContent = text;
+    else message(text);
+}
+function getIncome(withEvent = true) {
+    const event = withEvent ? activeWorldEvent().event : null;
+    const base = equipped.reduce((sum, i) => {
+        const r = collection[i];
+        return sum + (r ? r.income * (r.chance >= 1000 ? (event?.ancient || 1) : 1) : 0);
+    }, 0);
+    return base * (1 + incomeLevel * .5) * incomeMultiplier() * (event?.income || 1);
+}
+function saveGame() {
+    if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
+    accrueIncome();
+    try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+            coins, luckLevel, incomeLevel, rebirths, collectionPacked:packedInventory(), equipped,
+            pedestalSlots, slotLevel, discoveredRelics, claimedAchievements,
+            maxSlots, rebirthPoints, treeLevels, meta, tuning, lastSaved: Date.now()
+        }));
+    } catch (e) { console.warn("Could not save game", e); }
+}
+const oldRelicNames = [
+    "Pebble",
+    "Emerald",
+    "Sapphire",
+    "Crystal",
+    "Golden Crown",
+    "Dragon Heart",
+    "Void Core",
+    "Celestial Orb",
+    "Galaxy Shard",
+    "Time Fragment",
+    "Reality Stone",
+    "Phantom Relic",
+    "Heavenly Key",
+    "Infinity Cube",
+    "Black Sun",
+    "Origin Core",
+    "God Fragment",
+    "Universal Eye",
+    "Omega Relic",
+    "Forbidden Star",
+    "Absolute Zero",
+    "World Ender",
+    "Eclipse Heart",
+    "Primordial Flame",
+    "Dimension Breaker",
+    "Final Paradox",
+    "The Unwritten",
+    "Null Entity",
+    "Beyond Existence",
+    "The First"
+];
+
+function migrateRelicName(name) {
+    if (relics.some(r => r.name === name)) return name;
+
+    const index = oldRelicNames.indexOf(name);
+
+    return index >= 0 ? relics[index].name : name;
+}
+function loadGame() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        tuning = normalizeTuning(data.tuning);
+        const number = (v, fallback) => Number.isFinite(v) && v >= 0 ? v : fallback;
+        coins = number(data.coins, 100);
+        luckLevel = Math.floor(number(data.luckLevel, 0));
+        incomeLevel = Math.floor(number(data.incomeLevel, 0));
+        rebirths = Math.floor(number(data.rebirths, 0));
+        rebirthPoints = number(data.rebirthPoints, 0);
+        treeLevels = {};
+        for (const n of treeNodes) {
+            const rank = Math.min(n.max, Math.floor(number(data.treeLevels?.[n.id], 0)));
+            if (rank) treeLevels[n.id] = rank;
+        }
+        slotLevel = Math.floor(number(data.slotLevel, 0));
+        pedestalSlots = Math.max(startSlots(), Math.floor(number(data.pedestalSlots, startSlots() + slotLevel)));
+        collection = typeof data.collectionPacked === "string" ? unpackInventory(data.collectionPacked)
+            : Array.isArray(data.collection) ? data.collection.map((item,i) => {
+            const name = migrateRelicName(item?.name);
+            const base = relics.find(r => r.name === name) || {
+                name:"Unknown Relic", rarity:"Legacy", chance:2, income:1, emoji:"💎"
+            };
+            return {...base, id:item?.id ?? ("legacy-" + i), favorite:!!item?.favorite, locked:!!item?.locked};
+        }) : [];
+        packedCache = typeof data.collectionPacked === "string" ? data.collectionPacked : "";
+        packedDirty = typeof data.collectionPacked !== "string";
+        equipped = Array.isArray(data.equipped)
+            ? [...new Set(data.equipped.filter(i => Number.isInteger(i) && i >= 0 && i < collection.length))].slice(0, pedestalSlots) : [];
+        const known = new Set(
+    Array.isArray(data.discoveredRelics)
+        ? data.discoveredRelics.map(migrateRelicName)
+        : []
+);
+        collection.forEach(item => known.add(item.name));
+        discoveredRelics = relics.filter(r => known.has(r.name)).map(r => r.name);
+        claimedAchievements = Array.isArray(data.claimedAchievements) ? [...new Set(data.claimedAchievements)] : [];
+        maxSlots = Math.max(pedestalSlots, Math.floor(number(data.maxSlots, 5)));
+        loadMeta(data);
+        luck = getLuck();
+        const elapsed = Number.isFinite(data.lastSaved)
+            ? Math.max(0, Math.min(86400, (Date.now() - data.lastSaved) / 1000)) : 0;
+        const offline = getIncome(false) * elapsed;
+        coins += offline;
+        track("earned", offline);
+        if (offline >= 1) message("Welcome back! Earned " + format(offline) + " offline coins.");
+    } catch (e) { console.warn("Could not load game", e); }
+}
+const META_DEFAULTS = () => ({
+    rolls:0, finds:0, earned:0, rare:0, tree:0, runNames:[], title:"", sound:false, feed:[], achievementNotified:null,
+    day:{key:"", counts:{}, claims:[]}, week:{key:"", counts:{}, claims:[]}
+});
+let meta = META_DEFAULTS();
+function periodKey(kind, now = Date.now()) {
+    const day = Math.floor(now / 86400000);
+    // Monday-based UTC weeks.
+    return String(kind === "day" ? day : Math.floor((day + 3) / 7));
+}
+function ensurePeriods() {
+    for (const kind of ["day","week"]) {
+        const key = periodKey(kind);
+        if (!meta[kind] || meta[kind].key !== key)
+            meta[kind] = {key, counts:{}, claims:[]};
+    }
+}
+function loadMeta(data) {
+    const d = META_DEFAULTS(), raw = data.meta || {};
+    for (const k of ["rolls","finds","earned","rare","tree"])
+        if (Number.isFinite(raw[k]) && raw[k] >= 0) d[k] = raw[k];
+    d.maxRebirths = Math.max(Number.isFinite(raw.maxRebirths) ? raw.maxRebirths : 0, rebirths);
+    d.rolls = Math.max(d.rolls, collection.length);
+    d.finds = Math.max(d.finds, discoveredRelics.length);
+    d.runNames = Array.isArray(raw.runNames) ? raw.runNames.filter(x => relics.some(r => r.name === x))
+        : [...new Set(collection.map(r => r.name))];
+    d.earned = Math.max(d.earned, coins);
+    d.rare = Math.max(d.rare, collection.filter(r => r.chance >= 1000).length);
+    d.tree = Math.max(d.tree, Object.values(treeLevels).reduce((a,b) => a+b,0));
+    d.achievementNotified = Number.isFinite(raw.achievementNotified) ? raw.achievementNotified : null;
+    d.title = typeof raw.title === "string" ? raw.title : "";
+    d.sound = raw.sound === true;
+    d.feed = Array.isArray(raw.feed) ? raw.feed.filter(x => relics.some(r => r.name === x.name)).slice(0,12) : [];
+    for (const kind of ["day","week"]) {
+        const p = raw[kind];
+        if (p && typeof p.key === "string" && p.counts && Array.isArray(p.claims)) d[kind] = p;
+    }
+    meta = d;
+    ensurePeriods();
+}
+function track(kind, amount = 1) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    ensurePeriods();
+    if (Object.hasOwn(meta, kind) && typeof meta[kind] === "number")
+        meta[kind] = Math.min(1e250, meta[kind] + amount);
+    for (const period of ["day","week"])
+        meta[period].counts[kind] = Math.min(1e250, (meta[period].counts[kind] || 0) + amount);
+}
+const worldEvents = [
+    {name:"Golden Hour", icon:"☀️", effect:"2× coin income", income:2},
+    {name:"Cosmic Storm", icon:"🌌", effect:"1.5× luck", luck:1.5},
+    {name:"Time Rift", icon:"⌛", effect:"30% shorter spins", speed:.7},
+    {name:"Ancient Awakening", icon:"🏛️", effect:"2× income from relics with 1-in-1,000 or rarer base odds", ancient:2},
+    {name:"Eclipse", icon:"🌘", effect:"1.35× luck", luck:1.35}
+];
+function activeWorldEvent(now = Date.now()) {
+    const cycle = 30 * 60000, slot = Math.floor(now / cycle);
+    const elapsed = now - slot * cycle, active = elapsed < 8 * 60000;
+    return {event:active ? worldEvents[slot % worldEvents.length] : null,
+        remaining:active ? 8 * 60000 - elapsed : cycle - elapsed};
+}
+function countdown(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2,"0");
+}
+function renderWorld() {
+    const {event,remaining} = activeWorldEvent();
+    setText("worldBanner", event ? event.icon + " " + event.name + " · " + event.effect + " · " + countdown(remaining)
+        : "🌍 World events · Next event in " + countdown(remaining));
+    const world = event ? event.name.replaceAll(" ","-").toLowerCase() : "calm";
+    if (document.body.dataset.world !== world) document.body.dataset.world = world;
+}
+function renderStats() {
+    setText("coins", format(coins));
+    setText("income", format(getIncome()));
+    syncAchievementProgress();
+    luck = getLuck();
+    setText("luck", luck.toFixed(2) + "x");
+    setText("rebirths", rebirths);
+    setText("rebirthIncome", incomeMultiplier().toFixed(2) + "x");
+    setText("rebirthLuck", (rebirthLuck() * treeLuck() * tuning.luck).toFixed(2) + "x");
+    setText("rollPrice", "Cost: " + rollCost() + " coins per roll");
+    setText("rollSpeed", "Spin time: " + (rollDuration() / 1000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + "s");
+    setText("rebirthBonus", "Permanent income: " + incomeMultiplier().toFixed(2) + "x · Rebirth luck: " + rebirthLuck().toFixed(2) + "x.");
+    setText("rebirthPointsDisplay", "Rebirth points: " + formatRP(rebirthPoints));
+    setText("rebirthRequirementDisplay", "Minimum: 10,000 coins · Current payout: " + pointReward() +
+        " RP · Next payout at " + format(pointThreshold(pointReward())) + " coins");
+    setText("treePointCount", formatRP(rebirthPoints) + " RP");
+}
+let lastRollMessageAt = 0;
+function rollMessage(text) {
+    const now = Date.now();
+    if (autoRollTimer !== null && now - lastRollMessageAt < 1000) return;
+    lastRollMessageAt = now;
+    message(text);
+}
+
+const achievementTracks = [
+    {id:"rolls", name:"Roll Master", base:10,
+        titles:["Roll Apprentice","Reel Runner","Spin Specialist","Roll Veteran","Reel Champion"]},
+    {id:"finds", name:"Relic Hunter", base:10,
+        titles:["Relic Scout","Collection Seeker","Artifact Hunter","Vault Keeper","Relic Legend"]},
+    {id:"earned", name:"Coin Collector", base:10000,
+        titles:["Coin Saver","Treasure Gatherer","Wealth Builder","Fortune Keeper","Coin Legend"]},
+    {id:"ascend", name:"Ascension Master", base:1,
+        titles:["First Ascension","Rebirth Adept","Ascension Keeper","Eternal Veteran","Ascension Legend"]},
+    {id:"rare", name:"Fortune Keeper", base:1,
+        titles:["Lucky Finder","Rare Seeker","Fortune Hunter","Starlight Finder","Fortune Legend"]}
+];
+function metric(id) {
+    if (id === "ascend") return Math.max(rebirths, meta.maxRebirths || 0);
+    return meta[id] || 0;
+}
+function milestoneGoal(trackInfo, tier) {
+    const early = [1, 2.5, 5, 10, 17.5, 28, 45, 72];
+    const factor = tier <= early.length ? early[tier-1] : 72 * Math.pow(1.6,tier-8);
+    return Math.min(1e300, Math.max(1, Math.ceil(trackInfo.base * factor)));
+}
+function milestoneName(t, tier) {
+    return t.titles[(tier - 1) % t.titles.length] + " · " + tier;
+}
+function computeAchievementList() {
+    return achievementTracks.map(t => {
+        const progress = metric(t.id);
+        let completed = 0, goal = milestoneGoal(t,1);
+        while (progress >= goal && goal < 1e300) {
+            completed++;
+            goal = milestoneGoal(t,completed + 1);
+        }
+        return {id:t.id, category:t.name, completed, progress, goal,
+            name:milestoneName(t,completed + 1),
+            last:completed ? milestoneName(t,completed) : ""};
+    });
+}
+let achievementCacheKey = "", achievementCache = null;
+function achievementList() {
+    const key = [meta.rolls,meta.finds,meta.earned,meta.rare,rebirths,meta.maxRebirths].join("|");
+    if (key !== achievementCacheKey || !achievementCache) {
+        achievementCacheKey = key; achievementCache = computeAchievementList();
+    }
+    return achievementCache;
+}
+function completedAchievementCount() {
+    return achievementList().reduce((sum,a) => sum + a.completed,0);
+}
+function achievementIncome() {
+    return 1 + Math.floor(completedAchievementCount() / 25) * .05;
+}
+function titleOptions() {
+    const options = [""];
+    for (const a of achievementList()) {
+        if (a.completed >= 3) options.push(a.category);
+    }
+    return options;
+}
+function syncAchievementProgress() {
+    const count = completedAchievementCount();
+    const previous = Number.isFinite(meta.achievementNotified) ? meta.achievementNotified : count;
+    if (count > previous && $("achievementNotice"))
+        $("achievementNotice").textContent = "🏆 " + (count - previous) + " new milestone" +
+            (count - previous === 1 ? "" : "s") + " completed!";
+    meta.achievementNotified = count;
+}
+
+const challengeSets = {
+    day:[
+        {id:"rolls", name:"Daily Rolls", goal:15, reward:500},
+        {id:"earned", name:"Daily Earnings", goal:2500, reward:750},
+        {id:"rare", name:"Rare Find", goal:1, reward:2000}
+    ],
+    week:[
+        {id:"rolls", name:"Weekly Rolls", goal:100, reward:5000},
+        {id:"tree", name:"Tree Scholar", goal:1, reward:7500},
+        {id:"ascend", name:"Weekly Rebirth", goal:1, reward:10000}
+    ]
+};
+function claimChallenge(kind,id) {
+    ensurePeriods();
+    const c = challengeSets[kind]?.find(x => x.id === id);
+    const p = meta[kind];
+    if (!c || !p || p.claims.includes(id) || (p.counts[id] || 0) < c.goal) return;
+    p.claims.push(id); coins += c.reward; track("earned",c.reward);
+    update(); notify("Challenge claimed! +" + format(c.reward) + " coins.");
+}
+function renderChallenges() {
+    ensurePeriods();
+    const el = $("challengeList");
+    if (!el) return;
+    el.innerHTML = ["day","week"].map(kind => {
+        const p = meta[kind];
+        return '<h3>' + (kind === "day" ? "Daily" : "Weekly") + ' · UTC</h3><div class="grid">' +
+            challengeSets[kind].map(c => {
+                const n = p.counts[c.id] || 0, claimed = p.claims.includes(c.id);
+                return `<div class="relic"><h3>${c.name}</h3><p>${format(Math.min(n,c.goal))} / ${format(c.goal)}</p>
+                    <progress value="${Math.min(n,c.goal)}" max="${c.goal}"></progress>
+                    <p>Reward: ${format(c.reward)} coins</p>
+                    <button data-extra="challenge" data-kind="${kind}" data-value="${c.id}" ${claimed || n < c.goal ? "disabled" : ""}>
+                    ${claimed ? "Claimed" : "Claim"}</button></div>`;
+            }).join("") + "</div>";
+    }).join("");
+}
+function relicTone(item) {
+    return item.chance >= 1e9 ? "mythic" : item.chance >= 1e5 ? "gold" :
+        item.chance >= 1000 ? "cosmic" : item.chance >= 50 ? "rare" : "common";
+}
+function addFeed(item) {
+    meta.feed.unshift({name:item.name, time:Date.now()});
+    meta.feed = meta.feed.slice(0,12);
+}
+function renderExtras() {
+    renderWorld();
+    const feed = $("recentFeed");
+    const feedKey = meta.feed[0] || meta.feed;
+    if (feed && renderedFeedKey !== feedKey) {
+        renderedFeedKey = feedKey;
+        feed.innerHTML = meta.feed.length ? meta.feed.map(entry => {
+        const r = relics.find(x => x.name === entry.name);
+        return r ? `<span class="feed-item ${relicTone(r)}">${r.emoji} ${r.name}</span>` : "";
+    }).join("") : "<span class='small'>Your discoveries will appear here.</span>";
+    }
+    if (bestDiscoveryArray !== discoveredRelics || bestDiscoveryLength !== discoveredRelics.length) {
+        bestDiscoveryArray = discoveredRelics; bestDiscoveryLength = discoveredRelics.length;
+        const known = new Set(discoveredRelics);
+        cachedBestDiscovery = relics.findLast(r => known.has(r.name)) || null;
+    }
+    const best = cachedBestDiscovery;
+    if ($("bestDiscovery")) $("bestDiscovery").textContent = best ? best.emoji + " " + best.name + " · " + best.rarity : "No discoveries yet";
+    setText("playerTitle", meta.title || "Relic Explorer");
+    setText("soundToggle", meta.sound ? "🔊 Sound on" : "🔇 Sound off");
+    if ($("achievementBadge")) {
+        $("achievementBadge").textContent = "🏆 Achievements · " + completedAchievementCount();
+    }
+}
+let audioCtx = null;
+function playReveal(item) {
+    if (!meta.sound) return;
+    try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        audioCtx ||= new Audio();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), t = audioCtx.currentTime;
+        osc.type = "sine"; osc.frequency.value = item.chance >= 1000 ? 660 : 440;
+        gain.gain.setValueAtTime(.035,t);
+        gain.gain.exponentialRampToValueAtTime(.001,t + .12);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t + .13);
+    } catch (_) {}
+}
+function setupExtras() {
+    const main = document.querySelector("main");
+    const box = document.createElement("section");
+    box.className = "home-extras";
+    box.innerHTML = `<div id="worldBanner" class="world-banner" aria-live="off"></div>
+        <div class="home-details"><div><span class="small">Player title</span><strong id="playerTitle"></strong></div>
+        <div><span class="small">Rarest discovery</span><strong id="bestDiscovery"></strong></div>
+        <button id="soundToggle" data-extra="sound"></button></div>
+        <p id="achievementNotice" aria-live="polite"></p><h3>Recent discoveries</h3><div id="recentFeed" class="feed"></div>`;
+    main.after(box);
+    const inv = $("panel-inventory"), search = document.createElement("div");
+    search.className = "inventory-filters";
+    search.innerHTML = `<input id="relicSearch" placeholder="Search relics" aria-label="Search relics">
+        <select id="relicFilter" aria-label="Filter relics"><option value="all">All relics</option>
+        <option value="favorite">Favorites</option><option value="locked">Locked</option>
+        <option value="rare">Rare · 1 in 1,000+</option></select>
+        <div class="inventory-pages"><button type="button" id="invPrev">←</button>
+        <span id="inventoryPageInfo"></span><button type="button" id="invNext">→</button></div>`;
+    inv.insertBefore(search,$("collection"));
+    $("relicSearch").oninput = () => {
+        inventoryPage = 0; clearTimeout(inventorySearchTimer);
+        inventorySearchTimer = setTimeout(renderInventory, 150);
+    };
+    $("relicFilter").onchange = () => { inventoryPage = 0; renderInventory(); };
+    $("invPrev").onclick = () => { inventoryPage--; renderInventory(); };
+    $("invNext").onclick = () => { inventoryPage++; renderInventory(); };
+    const a = $("panel-achievements"), extra = document.createElement("div");
+    extra.innerHTML = `<label>Player title <select id="titleSelect"></select></label>`;
+    a.insertBefore(extra,$("achievementList"));
+    $("panel-challenges").innerHTML = '<p>Complete goals to claim coins. Resets follow UTC.</p><div id="challengeList"></div>';
+    $("titleSelect").onchange = e => { meta.title = e.target.value; renderExtras(); saveGame(); };
+    document.addEventListener("click", e => {
+        const b = e.target.closest("[data-extra]");
+        if (!b) return;
+        const action = b.dataset.extra;
+        if (action === "sound") { meta.sound = !meta.sound; if (meta.sound) playReveal(relics[0]); renderExtras(); saveGame(); }
+        else if (action === "challenge") claimChallenge(b.dataset.kind,b.dataset.value);
+        else if (action === "favorite" || action === "lock") {
+            const item = collection[Number(b.dataset.index)];
+            if (!item) return;
+            const key = action === "favorite" ? "favorite" : "locked";
+            item[key] = !item[key]; packedDirty = true; update();
+        }
+    });
+    renderExtras();
+}
+function renderAchievementExtras() {
+    renderChallenges();
+    const select = $("titleSelect");
+    if (!select) return;
+    const options = titleOptions();
+    if (!options.includes(meta.title)) meta.title = "";
+    select.innerHTML = options.map(t => `<option value="${t}">${t || "Relic Explorer"}</option>`).join("");
+    select.value = meta.title;
+}
+
+function gameConfirm(title, text, confirmLabel = "Confirm") {
+    const dialog = $("gameConfirmDialog");
+    if (dialog.open) return Promise.resolve(false);
+    $("confirmTitle").textContent = title;
+    $("confirmText").textContent = text;
+    $("confirmYes").textContent = confirmLabel;
+    dialog.returnValue = "";
+    return new Promise(resolve => {
+        const finish = () => resolve(dialog.returnValue === "yes");
+        dialog.addEventListener("close", finish, {once:true});
+        $("confirmYes").onclick = () => dialog.close("yes");
+        $("confirmNo").onclick = () => dialog.close("no");
+        dialog.showModal();
+    });
+}
+
+const defaultTuning = () => ({luck:1, income:1, speed:1});
+let tuning = defaultTuning();
+function normalizeTuning(value) {
+    const result = defaultTuning();
+    for (const key of Object.keys(result)) {
+        const n = Number(value?.[key]);
+        if (Number.isFinite(n) && n >= .1 && n <= 1000) result[key] = n;
+    }
+    return result;
+}
+function renderPowers() {
+    $("powerLuck").value = tuning.luck;
+    $("powerIncome").value = tuning.income;
+    $("powerSpeed").value = tuning.speed;
+    $("powerRebirths").value = rebirths;
+}
+function applyPowers() {
+    const fields = ["powerLuck","powerIncome","powerSpeed","powerRebirths"];
+    if (fields.some(id => String($(id).value).trim() === "")) {
+        notify("Fill in all four settings first."); return;
+    }
+    const values = fields.map(id => Number($(id).value));
+    if (values.some(n => !Number.isFinite(n)) || values.slice(0,3).some(n => n < .1 || n > 1000)
+        || !Number.isInteger(values[3]) || values[3] < 0 || values[3] > 1000000) {
+        notify("Use multipliers from 0.1 to 1,000 and a whole rebirth count from 0 to 1,000,000."); return;
+    }
+    tuning = normalizeTuning({luck:values[0],income:values[1],speed:values[2]});
+    meta.maxRebirths = Math.max(meta.maxRebirths || 0, rebirths, values[3]);
+    rebirths = values[3];
+    luck = getLuck();
+    update(); renderPowers(); notify("Johnson Powers settings applied.");
+}
+async function resetEverything() {
+    if (rolling) { notify("Wait for the current roll to finish."); return; }
+    if (!await gameConfirm("Hard reset all progress?", "All RNG Relics progress, locked relics, points and settings will be erased.", "Hard reset")) return;
+    stopAutoRoll();
+    coins = 100; luckLevel = 0; incomeLevel = 0; rebirths = 0;
+    collection = []; packedCache = ""; packedDirty = false; equipped = []; pedestalSlots = 5; slotLevel = 0; maxSlots = 5;
+    discoveredRelics = []; claimedAchievements = []; rebirthPoints = 0; treeLevels = {};
+    meta = META_DEFAULTS(); tuning = defaultTuning();
+    ensurePeriods(); luck = getLuck(); lastTick = Date.now();
+    initRoulette(); update(); saveGame(); renderPowers(); notify("All game progress has been reset.");
+}
+
+const panels = [
+    ["inventory", "🏛️ Relic Inventory"],
+    ["upgrades", "⚒️ Upgrades"],
+    ["rebirth", "♻️ Rebirth"],
+    ["achievements", "🏆 Achievements"],
+    ["index", "📖 Relic Index"],
+    ["challenges", "📅 Challenges"],
+    ["powers", "✨ Johnson Powers"]
+    
+];
+function setupMenus() {
+    const content = $("gamePanelContent");
+    for (const [id, title] of panels) {
+        const section = document.createElement("section");
+        section.className = "panel";
+        section.id = "panel-" + id;
+        section.hidden = true;
+        content.appendChild(section);
+        const button = document.createElement("button");
+        button.textContent = title;
+        if (id === "achievements") button.id = "achievementBadge";
+
+        button.onclick = () => {
+            $("panel-tree").hidden = true;
+            for (const [key] of panels) $("panel-" + key).hidden = key !== id;
+            $("gamePanelTitle").textContent = title;
+            $("notice").textContent = "";
+            render();
+            if (id === "powers") renderPowers();
+            $("gamePanel").showModal();
+        };
+        if (id === "powers") $("titleShortcut").onclick = button.onclick;
+        else $("menu").appendChild(button);
+    }
+    $("panel-inventory").innerHTML = `
+        <h3>Equipped Relics</h3><div class="pedestal-room" id="pedestals"></div>
+        <div class="inventory-actions"><button data-action="best">⭐ Equip Best</button>
+        <button data-action="unequip">Unequip All</button></div>
+        <h3>🎒 Inventory</h3>
+        <select id="sortRelics" aria-label="Sort relics">
+        <option value="newest">Newest First</option><option value="rarity">Highest Rarity</option>
+        <option value="income">Highest Income</option><option value="name">Name A-Z</option>
+        </select><div class="grid" id="collection"></div>`;
+    $("sortRelics").onchange = () => { inventoryPage = 0; renderInventory(); };
+    $("panel-upgrades").innerHTML = '<p>Spend coins to improve your empire.</p><div class="grid" id="upgradeList"></div>';
+    $("panel-rebirth").innerHTML = `<p>Reset your coins, relics and coin upgrades for permanent bonuses. Your payout grows with the coins you hold.</p>
+        <p class="tree-points" id="rebirthPointsDisplay"></p>
+        <p id="rebirthRequirementDisplay"></p><p id="rebirthBonus"></p>
+        <button data-action="rebirth">REBIRTH</button>
+        <button data-action="tree">🌳 Rebirth Upgrade Tree</button>`;
+    const tree = document.createElement("section");
+    tree.id = "panel-tree"; tree.className = "panel"; tree.hidden = true;
+    $("gamePanelContent").appendChild(tree);
+    $("panel-achievements").innerHTML = '<p id="achievementProgress"></p><div class="grid" id="achievementList"></div>';
+    $("panel-index").innerHTML = '<p id="indexProgress"></p><div class="grid" id="relicIndex"></div>';
+    $("panel-powers").innerHTML = '<h3>Gameplay settings</h3><p>Multipliers apply on top of your existing upgrades and rebirth bonuses.</p>' +
+        '<div class="powers-fields">' +
+        '<label>Luck multiplier <input id="powerLuck" type="number" min="0.1" max="1000" step="any"></label>' +
+        '<label>Income multiplier <input id="powerIncome" type="number" min="0.1" max="1000" step="any"></label>' +
+        '<label>Roll speed multiplier <input id="powerSpeed" type="number" min="0.1" max="1000" step="any"></label>' +
+        '<label>Rebirth count <input id="powerRebirths" type="number" min="0" max="1000000" step="1"></label></div>' +
+        '<p class="small">Higher speed spins faster. Spin time has a 0.05-second minimum.</p>' +
+        '<button data-action="applyPowers">Apply settings</button><hr>' +
+        '<button data-action="hardReset">Hard reset all progress</button>';
+    $("closeGamePanel").onclick = () => $("gamePanel").close();
+    content.addEventListener("click", e => {
+        const b = e.target.closest("button[data-action]");
+        if (!b) return;
+        const action = b.dataset.action, value = Number(b.dataset.value);
+        if (action === "equip") equip(value);
+        else if (action === "best") equipBest();
+        else if (action === "unequip") { equipped = []; update(); notify("All relics unequipped."); }
+        else if (action === "luck" || action === "income" || action === "slots") upgrade(action);
+        else if (action === "rebirth") rebirth();
+        else if (action === "tree") showTree();
+        else if (action === "backRebirth") showRebirth();
+        else if (action === "buyTree") buyTree(b.dataset.value);
+        else if (action === "applyPowers") applyPowers();
+        else if (action === "hardReset") resetEverything();
+
+    });
+    $("rollButton").onclick = roll;
+    $("autoRollButton").onclick = toggleAutoRoll;
+}
+function showTree() {
+    for (const [id] of panels) $("panel-" + id).hidden = true;
+    $("panel-tree").hidden = false;
+    $("gamePanelTitle").textContent = "🌳 Rebirth Upgrade Tree";
+    $("notice").textContent = "";
+    renderTree();
+    $("gamePanel").scrollTop = 0;
+}
+function showRebirth() {
+    $("panel-tree").hidden = true;
+    for (const [id] of panels) $("panel-" + id).hidden = id !== "rebirth";
+    $("gamePanelTitle").textContent = "♻️ Rebirth";
+    $("notice").textContent = "";
+    $("gamePanel").scrollTop = 0;
+}
+function renderTree() {
+    const tree = $("panel-tree");
+    tree.innerHTML = `
+        <div class="tree-head">
+            <button data-action="backRebirth">← Rebirth</button>
+            <span class="tree-points">✦ <span id="treePointCount">${formatRP(rebirthPoints)} RP</span> remaining</span>
+        </div>
+        <div class="tree-intro"><h3>Golden Ascension</h3>
+        <p>Spend RP on permanent bonuses. Higher tiers cost more. Each additional level costs 5× the previous level. Follow each branch upward to unlock stronger upgrades.</p></div>
+        <div class="tree-scroll"><div class="gold-tree" id="goldTree">
+            <svg class="tree-lines" aria-hidden="true"></svg>
+            <div class="tree-limbs">${["Wealth","Discovery","Chamber","Roulette"].map((branch, branchIndex) => `
+                <div class="tree-limb">
+                    <h4 class="limb-title">${["💰 Wealth","🍀 Discovery","🏛️ Chamber","🎰 Roulette"][branchIndex]}</h4>
+                    ${treeNodes.filter(n => n.branch === branch).reverse().map(n => {
+                        const unlocked = nodeUnlocked(n), maxed = level(n.id) >= n.max;
+                        const cost = nodeCost(n);
+                        const prerequisite = n.need
+                            ? treeNodes.find(x => x.id === n.need[0]).name + " level " + n.need[1] : "";
+                        return `<div class="tree-node ${unlocked ? "available" : "locked"} ${maxed ? "maxed" : ""}" data-node="${n.id}">
+                            <h4>${n.name}</h4><p>${n.effect}</p>
+                            <div class="node-level">Level ${level(n.id)} / ${n.max}</div>
+                            ${unlocked ? "" : '<p class="node-requirement">Requires ' + prerequisite + '</p>'}
+                            <button data-action="buyTree" data-value="${n.id}" ${!unlocked || maxed || rebirthPoints < cost ? "disabled" : ""}>
+                            ${maxed ? "Maxed" : !unlocked ? "Locked" : "Buy · " + cost + " RP"}</button>
+                        </div>`;
+                    }).join("")}
+                </div>`).join("")}</div>
+            <div class="tree-root">✦ Ascension root</div>
+        </div></div>`;
+    requestAnimationFrame(drawGoldTree);
+}
+function drawGoldTree() {
+    const canvas = $("goldTree");
+    if (!canvas || !canvas.clientWidth) return;
+    const svg = canvas.querySelector("svg");
+    const bounds = canvas.getBoundingClientRect();
+    const center = el => {
+        const r = el.getBoundingClientRect();
+        return {x:r.left - bounds.left + r.width / 2, y:r.top - bounds.top, h:r.height};
+    };
+    const root = center(canvas.querySelector(".tree-root"));
+    const paths = [];
+    const baseY = root.y + root.h;
+    paths.push(`<path d="M ${root.x} ${baseY - 2} Q ${root.x - 14} ${baseY + 8} ${root.x - 58} ${baseY + 12}
+        M ${root.x} ${baseY - 2} Q ${root.x + 14} ${baseY + 8} ${root.x + 58} ${baseY + 12}"/>`);
+    for (const limb of canvas.querySelectorAll(".tree-limb")) {
+        const nodes = [...limb.querySelectorAll(".tree-node")].reverse();
+        let from = {x:root.x, y:root.y};
+        for (const node of nodes) {
+            const p = center(node);
+            const endY = p.y + p.h;
+            const mid = (from.y + endY) / 2;
+            paths.push(`<path d="M ${from.x} ${from.y} C ${from.x} ${mid}, ${p.x} ${mid}, ${p.x} ${endY}" />`);
+            from = {x:p.x, y:p.y};
+        }
+    }
+    svg.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+    svg.innerHTML = '<defs><linearGradient id="goldStroke" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b0"/><stop offset=".5" stop-color="#d6a343"/><stop offset="1" stop-color="#91601e"/></linearGradient></defs>' + paths.join("");
+}
+window.addEventListener("resize", () => requestAnimationFrame(drawGoldTree));
+
+function buyTree(id) {
+    const n = treeNodes.find(x => x.id === id);
+    if (!n || !nodeUnlocked(n) || level(id) >= n.max || rebirthPoints < nodeCost(n)) return;
+    const oldSlots = startSlots();
+    rebirthPoints -= nodeCost(n);
+    treeLevels[id] = level(id) + 1;
+    track("tree");
+    // Permanent slots apply immediately without removing purchased slots.
+    pedestalSlots += startSlots() - oldSlots;
+    maxSlots = Math.max(maxSlots, pedestalSlots);
+    luck = getLuck();
+    update();
+    notify(n.name + " upgraded!");
+}
+function renderInventory() {
+    $("pedestals").innerHTML = Array.from({length:pedestalSlots}, (_, i) => {
+        const item = collection[equipped[i]];
+        return `<div class="pedestal"><div class="relic-display">${item ? item.emoji : "◇"}</div>
+            <div class="pedestal-base"></div><div class="pedestal-name">${item ? item.name : "Empty"}</div>
+            <div class="pedestal-income">${item ? "+" + format(item.income) + " base / sec" : "Awaiting relic"}</div></div>`;
+    }).join("");
+    let list = collection.map((item,index) => ({item,index}));
+    const query = ($("relicSearch")?.value || "").trim().toLowerCase();
+    const filter = $("relicFilter")?.value || "all";
+    list = list.filter(({item}) => (item.name + " " + item.rarity).toLowerCase().includes(query)
+        && (filter === "all" || filter === "favorite" && item.favorite ||
+            filter === "locked" && item.locked || filter === "rare" && item.chance >= 1000));
+    const mode = $("sortRelics").value;
+    if (mode === "rarity") list.sort((a,b) => b.item.chance - a.item.chance);
+    else if (mode === "income") list.sort((a,b) => b.item.income - a.item.income);
+    else if (mode === "name") list.sort((a,b) => a.item.name.localeCompare(b.item.name));
+    else list.reverse();
+    const pages = Math.max(1, Math.ceil(list.length / inventoryPageSize));
+    inventoryPage = Math.max(0, Math.min(inventoryPage, pages - 1));
+    setText("inventoryPageInfo", "Page " + (inventoryPage + 1) + " / " + pages + " · " + format(list.length) + " relics");
+    $("invPrev").disabled = inventoryPage === 0;
+    $("invNext").disabled = inventoryPage >= pages - 1;
+    list = list.slice(inventoryPage * inventoryPageSize, (inventoryPage + 1) * inventoryPageSize);
+    $("collection").innerHTML = list.map(({item,index}) => `
+        <div class="relic ${relicTone(item)}"><h2>${item.emoji}</h2><strong>${item.name}</strong>
+        <p>${item.rarity}</p><p>1 in ${format(item.chance)}</p><p>+${format(item.income)} base / sec</p>
+        <button data-action="equip" data-value="${index}">${equipped.includes(index) ? "Unequip" : "Equip"}</button>
+        <div class="card-actions"><button data-extra="favorite" data-index="${index}" aria-label="Toggle favorite">${item.favorite ? "★" : "☆"}</button>
+        <button data-extra="lock" data-index="${index}" aria-label="Lock through rebirth">${item.locked ? "🔒" : "🔓"}</button></div></div>
+    `).join("") || "<p>No matching relics.</p>";
+}
+function renderAchievementUI() {
+    const list = achievementList(), count = completedAchievementCount();
+    const nextBonus = 25 - count % 25;
+    $("achievementProgress").textContent = count + " milestones completed · " +
+        nextBonus + " to the next +5% permanent income bonus.";
+    $("achievementList").innerHTML = list.map(a => {
+        const value = Math.min(a.progress,a.goal);
+        return `<div class="relic achievement-card">
+            <h3>${a.category}</h3><strong>${a.name}</strong>
+            <progress value="${value}" max="${a.goal}"></progress>
+            <p>${format(value)} / ${format(a.goal)}</p>
+            <p>Completed: ${a.completed}</p>
+            <p>${a.last ? "✓ Finished: " + a.last : "Complete the task to unlock the next title."}</p>
+        </div>`;
+    }).join("");
+    renderAchievementExtras();
+}
+
+function render() {
+    renderStats();
+    if ($("panel-tree") && !$("panel-tree").hidden) renderTree();
+    if (!$("panel-inventory").hidden) renderInventory();
+    if (!$("panel-upgrades").hidden) $("upgradeList").innerHTML = [
+        ["luck","🍀 Lucky Charm",luckLevel,coinUpgradeCost("luck")],
+        ["income","💰 Income Boost",incomeLevel,coinUpgradeCost("income")],
+        ["slots","🏛️ Pedestal Expansion",slotLevel,coinUpgradeCost("slots")]
+    ].map(([id,name,level,cost]) => `<div class="relic"><h3>${name}</h3>
+        <p>Level: ${level}</p><p>Cost: ${format(cost)}</p>
+        <button data-action="${id}">Upgrade</button></div>`).join("");
+    if (!$("panel-index").hidden) {
+    const found = relics.filter(r => discoveredRelics.includes(r.name)).length;
+    $("indexProgress").textContent = `Discovered: ${found} / ${relics.length} (${Math.floor(found / relics.length * 100)}%)`;
+    $("relicIndex").innerHTML = relics.map(r => {
+        const known = discoveredRelics.includes(r.name);
+        return `<div class="relic" style="opacity:${known ? 1 : .45}"><h2>${known ? r.emoji : "🔒"}</h2>
+        <strong>${known ? r.name : "Undiscovered"}</strong><p>${r.rarity}</p><p>1 in ${format(r.chance)}</p></div>`;
+    }).join("");
+    }
+    if (!$("panel-achievements").hidden) renderAchievementUI();
+    renderExtras();
+}
+function update() { render(); scheduleSave(); }
+function equip(i) {
+    if (!collection[i]) return;
+    if (equipped.includes(i)) equipped = equipped.filter(x => x !== i);
+    else if (equipped.length < pedestalSlots) equipped.push(i);
+    else { notify("All pedestals are occupied!"); return; }
+    update();
+}
+function equipBest() {
+    equipped = collection.map((item,index) => ({index,income:item.income}))
+        .sort((a,b) => b.income - a.income).slice(0,pedestalSlots).map(x => x.index);
+    update(); notify("Best relics equipped!");
+}
+function upgrade(kind) {
+    const cost = coinUpgradeCost(kind);
+    if (coins < cost) { notify("Not enough coins!"); return; }
+    coins -= cost;
+    if (kind === "luck") { luckLevel++; luck = getLuck(); }
+    else if (kind === "income") incomeLevel++;
+    else { slotLevel++; pedestalSlots++; maxSlots = Math.max(maxSlots, pedestalSlots); }
+    update(); notify("Upgrade purchased!");
+}
+async function rebirth() {
+    if (rolling) { notify("Wait for the current roll to finish."); return; }
+    const required = rebirthRequirement(), reward = pointReward();
+    if (!Number.isFinite(required) || coins < required) {
+        notify("You need " + format(required) + " coins to rebirth."); return;
+    }
+    if (!await gameConfirm("Confirm rebirth", "Rebirth for " + reward + " RP? Coins and coin upgrades reset. Locked relics, tree upgrades, index and achievements stay.", "Rebirth")) return;
+    stopAutoRoll();
+    rebirthPoints += reward;
+    rebirths++; track("ascend");
+    coins = startCoins(); collection = collection.filter(r => r.locked); packedDirty = true; equipped = [];
+    meta.runNames = [...new Set(collection.map(r => r.name))];
+    luckLevel = 0; incomeLevel = 0; slotLevel = 0;
+    pedestalSlots = startSlots(); luck = getLuck();
+    initRoulette();
+    update(); saveGame();
+    notify("Rebirth complete! +" + reward + " RP. Income multiplier: " + incomeMultiplier().toFixed(2) + "x.");
+}
+function performRoll() {
+    if (coins < rollCost()) return null;
+    coins -= rollCost();
+    luck = getLuck();
+    let chosen = relics[0];
+    for (let i = relics.length - 1; i >= 1; i--) {
+        if (Math.random() < Math.min(1, luck / relics[i].chance)) {
+            chosen = relics[i]; break;
+        }
+    }
+    const item = {...chosen, id: Date.now() + Math.random()};
+    collection.push(item);
+    if (!packedDirty) packedCache += packItem(item);
+    track("rolls");
+    if (!meta.runNames.includes(item.name)) { meta.runNames.push(item.name); track("finds"); }
+    if (item.chance >= 1000) track("rare");
+    addFeed(item);
+    if (!discoveredRelics.includes(item.name)) discoveredRelics.push(item.name);
+
+    queueRollRefresh();
+    return item;
+}
+let lastReelItem = null;
+function reelCard(item) {
+    const card = document.createElement("div");
+    card.className = "roulette-card " + relicTone(item);
+    const symbol = document.createElement("div");
+    symbol.className = "symbol";
+    symbol.textContent = item.emoji;
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = item.name;
+    card.append(symbol, name);
+    return card;
+}
+function initRoulette() {
+    lastReelItem = collection[collection.length - 1] || relics[0];
+    const items = Array.from({length:38}, (_,i) => i === 4 ? lastReelItem : relics[i % relics.length]);
+    const tape = prepareReel(items);
+    tape.children[4].classList.add("winner");
+    centerReelCard(tape.children[4]);
+    $("relicRoulette").querySelector(".roulette-label").textContent =
+        collection.length ? "Last roll · " + lastReelItem.name : "Ready to roll";
+}
+async function roll() {
+    if (rolling || $("gamePanel").open) return;
+    if (coins < rollCost()) { message("Not enough coins!"); return; }
+    rolling = true;
+    const reward = performRoll();
+    if (!reward) { rolling = false; return; }
+    const items = new Array(38), startIndex = 4, winIndex = 28;
+    for (let i = 0; i < items.length; i++)
+        items[i] = i === startIndex ? (lastReelItem || relics[0])
+            : i === winIndex ? reward : relics[Math.floor(Math.random() * relics.length)];
+    const tape = prepareReel(items);
+    const winner = tape.children[winIndex];
+    const width = $("relicRoulette").querySelector(".roulette-window").clientWidth;
+    const from = width / 2 - (12 + startIndex * 122 + 55);
+    const to = width / 2 - (12 + winIndex * 122 + 55);
+    tape.style.transform = "translateX(" + from + "px)";
+    const label = $("relicRoulette").querySelector(".roulette-label");
+    label.textContent = "Spinning…";
+    if (autoRollTimer === null) message("The relic roulette is spinning…");
+    let spin = null;
+    try {
+        if (tape.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            spin = tape.animate([{transform:"translateX(" + from + "px)"}, {transform:"translateX(" + to + "px)"}],
+                {duration:rollDuration(), easing:"cubic-bezier(.12,.75,.2,1)", fill:"forwards"});
+            await spin.finished;
+        }
+    } catch (_) {
+        // The reward has already been granted, even if the animation was interrupted.
+    } finally {
+        if (spin) spin.cancel();
+        centerReelCard(winner);
+        winner.classList.add("winner");
+        lastReelItem = reward;
+        playReveal(reward);
+        label.textContent = (reward.chance >= 100000 ? "✨ Rare discovery! " : "✨ ") + reward.name + " — " + reward.rarity;
+        rollMessage("You received " + reward.emoji + " " + reward.name + "!");
+        rolling = false;
+    }
+}
+window.addEventListener("resize", () => {
+    if (rolling) return;
+    const winner = $("rouletteTape").querySelector(".winner");
+    if (winner) centerReelCard(winner);
+});
+
+
+let autoRollSession = 0;
+function stopAutoRoll() {
+    autoRollSession++;
+    clearTimeout(autoRollTimer); autoRollTimer = null;
+    $("autoRollButton").textContent = "AUTO ROLL: OFF";
+    $("autoRollButton").classList.remove("active");
+}
+function toggleAutoRoll() {
+    if (autoRollTimer !== null) { stopAutoRoll(); return; }
+    if (coins < rollCost()) { message("Not enough coins!"); return; }
+    $("autoRollButton").textContent = "AUTO ROLL: ON";
+    $("autoRollButton").classList.add("active");
+    const session = ++autoRollSession;
+    async function tick() {
+        if (session !== autoRollSession) return;
+        if (document.hidden && !$("gamePanel").open && !rolling) {
+            if (coins < rollCost()) { stopAutoRoll(); return; }
+            const reward = performRoll();
+            if (reward) { lastReelItem = reward; reelNeedsSync = true; }
+            autoRollTimer = setTimeout(tick, Math.max(1000, rollDuration() + 120)); return;
+        }
+        if ($("gamePanel").open || rolling) {
+            autoRollTimer = setTimeout(tick, 120); return;
+        }
+        if (coins < rollCost()) {
+            stopAutoRoll(); message("Auto-roll stopped. Not enough coins!"); return;
+        }
+        await roll();
+        if (session === autoRollSession) autoRollTimer = setTimeout(tick, 120);
+    }
+    autoRollTimer = setTimeout(tick, 0);
+}
+setupMenus();
+
+loadGame();
+setupExtras();
+initRoulette();
+render();
+let lastTick = Date.now();
+function accrueIncome(now = Date.now()) {
+    const earned = getIncome() * Math.max(0, Math.min(86400, (now - lastTick) / 1000));
+    coins += earned; track("earned", earned); lastTick = now;
+}
+setInterval(() => {
+    const now = Date.now();
+    accrueIncome(now);
+    if (document.hidden) return;
+    renderWorld();
+    if (now % 5000 < 1100 && !$("panel-achievements").hidden) renderAchievementUI();
+    if (now % 5000 < 1100 && !$("panel-challenges").hidden) renderChallenges();
+    lastTick = now;
+    renderStats();
+}, 1000);
+setInterval(saveGame, 15000);
+window.addEventListener("pagehide", saveGame);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saveGame();
+    else {
+        if (reelNeedsSync && !rolling) { initRoulette(); reelNeedsSync = false; }
+        renderWorld(); renderStats();
+    }
+});
+
+</script>
+</body>
+</html>
