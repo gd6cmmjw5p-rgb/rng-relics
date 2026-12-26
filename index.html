@@ -779,6 +779,54 @@ progress { width: 100%; accent-color: #b59aff; height: 10px; }
         <button type="button" id="confirmYes">Confirm</button>
     </div>
 </dialog>
+
+<style>
+@media (pointer: coarse) {
+    input, select, textarea { font-size: max(16px, 1em); }
+}
+</style>
+<script>
+// Some mobile browsers still zoom on a quick second tap.
+(function installMobileTapGuard() {
+    let start = null, previous = null;
+    const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const editable = el => el && el.closest && el.closest('input, textarea, select, label, [contenteditable]:not([contenteditable="false"])');
+    const control = el => el && el.closest && el.closest('button, a[href], [role="button"]');
+    document.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1 || editable(e.target)) {
+            start = previous = null;
+            return;
+        }
+        const t = e.touches[0];
+        start = { clientX: t.clientX, clientY: t.clientY, id: t.identifier, target: e.target };
+    }, { passive: true });
+    document.addEventListener('touchcancel', () => { start = previous = null; }, { passive: true });
+    document.addEventListener('touchend', e => {
+        if (!start || e.touches.length || e.changedTouches.length !== 1) {
+            start = previous = null;
+            return;
+        }
+        const t = e.changedTouches[0], began = start;
+        start = null;
+        if (t.identifier !== began.id || distance(t, began) > 12 || editable(e.target)) {
+            previous = null;
+            return;
+        }
+        const now = Date.now(), action = control(began.target);
+        const target = action || began.target;
+        if (previous && now - previous.time < 300 && distance(t, previous) < 25 &&
+            previous.target === target && e.cancelable) {
+            e.preventDefault();
+            previous = null;
+            // Preventing touchend also suppresses the browser's click.
+            if (action && !action.disabled) action.click();
+            return;
+        }
+        previous = { time: now, clientX: t.clientX, clientY: t.clientY, target };
+    }, { passive: false, capture: true });
+})();
+</script>
+
 <script>
 const relicNames = [
     // 1–10
