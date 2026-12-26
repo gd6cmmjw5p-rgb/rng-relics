@@ -736,6 +736,27 @@ progress { width: 100%; accent-color: #b59aff; height: 10px; }
 .inventory-pages button { padding: 6px 12px; }
 @media (prefers-reduced-motion: reduce) { #rouletteTape { will-change: auto; } }
 </style>
+<style>
+.ascension-card { padding:clamp(16px,4vw,32px); border:1px solid #a98239; border-radius:20px; background:linear-gradient(145deg,#292039,#171b2a); }
+.eyebrow { color:#eac47a; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; }
+.ascension-meter { height:10px; background:#171522; border-radius:20px; overflow:hidden; margin:12px 0 20px; }
+.ascension-meter span { display:block; height:100%; background:linear-gradient(90deg,#af7531,#ffe19a); transition:width .2s; }
+.ascension-bonuses { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:10px; margin:12px 0 20px; }
+.ascension-bonuses div { display:grid; gap:6px; padding:12px; border:1px solid #57456a; border-radius:12px; background:#201b30; }
+.ascension-bonuses span { color:#f4d486; overflow-wrap:anywhere; }
+#ascendButton:not(:disabled) { background:linear-gradient(120deg,#855329,#a57c2f); color:white; }
+.tree-scroll { overscroll-behavior:contain; }
+.gold-tree { min-width:1000px; }
+.tree-limbs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.tree-limb { min-width:165px; }
+.tree-scroll { padding-bottom:8px; }
+.tree-node { transition:border-color .15s, background .15s; }
+.tree-node.maxed { background:linear-gradient(145deg,#243b32,#222235); }
+.tree-node.available:not(.maxed) { border-color:#d3a65c; }
+.game-menu button { border-radius:12px; }
+.game-menu { gap:8px; }
+@media (prefers-reduced-motion:reduce) { .ascension-meter span { transition:none; } }
+</style>
 </head>
 <body>
 <header><h1>✦ <button id="titleShortcut" class="title-shortcut" aria-label="Open Johnson Powers">R</button>NG RELICS ✦</h1><p>Build your collection. Build your empire.</p></header>
@@ -747,12 +768,13 @@ progress { width: 100%; accent-color: #b59aff; height: 10px; }
     <div class="stat">♻️ Rebirths<strong id="rebirths">0</strong></div>
     <div class="stat stat-bonus">✦ Permanent income<strong id="rebirthIncome">1x</strong></div>
     <div class="stat stat-bonus">✦ Permanent luck<strong id="rebirthLuck">1x</strong></div>
+    <div class="stat stat-bonus">🌟 Ascensions<strong id="ascensionCount">0</strong></div>
 </div>
 <nav class="game-menu" aria-label="Game menus" id="menu"></nav>
 <main>
 <section class="panel">
 <h2>🎲 Summon Relic</h2>
-<p class="small" id="rollPrice">Cost: 25 coins per roll</p><p class="small" id="rollSpeed"></p>
+<p class="small" id="rollPrice">Cost: 25 coins per roll</p><p class="small" id="rollSpeed"></p><p class="small" id="topOdds"></p>
 <button class="roll" id="rollButton">ROLL FOR A RELIC</button>
 <button id="autoRollButton">AUTO ROLL: OFF</button>
 <div id="relicRoulette">
@@ -1100,7 +1122,7 @@ let coins = 100, luck = 1, luckLevel = 0, incomeLevel = 0, rebirths = 0;
 let collection = [], equipped = [], pedestalSlots = 5, slotLevel = 0;
 let discoveredRelics = [], claimedAchievements = [], maxSlots = 5;
 let rolling = false, autoRollTimer = null;
-let rebirthPoints = 0, treeLevels = {};
+let rebirthPoints = 0, treeLevels = {}, ascensions = 0;
 const treeNodes = [
     {id:"wealth", branch:"Wealth", name:"Income I", max:5, base:1, growth:1.55, effect:"Each level adds 25% permanent income."},
     {id:"wealth2", branch:"Wealth", name:"Income II", max:5, base:12, growth:1.55, need:["wealth",3], effect:"Each level adds 50% permanent income."},
@@ -1123,24 +1145,90 @@ treeNodes.push(
     {id:"speed3", branch:"Roulette", name:"Quick Spin III", max:1, base:600, growth:1.5, need:["speed2",1], effect:"Reduces spin duration by another 18%."},
     {id:"speed4", branch:"Roulette", name:"Quick Spin IV", max:1, base:1200, growth:1.5, need:["speed3",1], effect:"Reduces spin duration by another 20%."}
 );
+
+// Five branches extend the original tree. Existing node IDs remain valid in saves.
+const advancedBranches = [
+    {branch:"Wealth", id:"vault", parent:["wealth4",2], stat:"income", label:"Treasury", amounts:[1,2,4,8,16]},
+    {branch:"Discovery", id:"fortune", parent:["luck4",2], stat:"luck", label:"Fortune", amounts:[1,2,4,8,16]},
+    {branch:"Chamber", id:"hall", parent:["discount2",2], stat:"slots", label:"Grand Chamber", amounts:[1,1,1,1,1]},
+    {branch:"Roulette", id:"tempo", parent:["speed4",1], stat:"speed", label:"Momentum", amounts:[.08,.12,.18,.25,.35]},
+    {branch:"Legacy", id:"legacy", parent:["wealth2",2], stat:"rp", label:"Legacy", amounts:[.1,.15,.2,.3,.5]}
+];
+const bonusDescriptions = {
+    income: x => "Multiplies permanent income by an additional " + x + " per level.",
+    luck: x => "Adds " + x + " to the tree luck multiplier per level.",
+    slots: x => "Adds " + x + " permanent pedestal per level.",
+    speed: x => "Adds " + Math.round(x*100) + "% to the spin speed multiplier per level.",
+    rp: x => "Adds " + Math.round(x*100) + "% to the RP payout multiplier per level."
+};
+for (const branch of advancedBranches) {
+    let parent=branch.parent;
+    branch.amounts.forEach((amount,i) => {
+        const id=branch.id+(i+1);
+        treeNodes.push({id,branch:branch.branch,name:branch.label+" "+(i+1),max:3,
+            need:parent,stat:branch.stat,amount,effect:bonusDescriptions[branch.stat](amount)});
+        parent=[id,2];
+    });
+}
+// Integer prices sum to exactly one million RP for a fresh tree.
+const treePrices = (() => {
+    const result={}, advanced=[];
+    let spent=0;
+    for (const n of treeNodes) {
+        result[n.id]=[];
+        for(let l=0;l<n.max;l++) {
+            if (!n.stat) {
+                const cost=Math.max(1,Math.round(n.base*.2*Math.pow(1.65,l)));
+                result[n.id].push(cost); spent+=cost;
+            } else {
+                const tier=Number(n.id.match(/(\d+)$/)[1])-1;
+                advanced.push({id:n.id, weight:Math.pow(4,tier)*Math.pow(2,l)});
+            }
+        }
+    }
+    const total=advanced.reduce((s,x)=>s+x.weight,0);
+    let cumulative=0, allocated=0;
+    for(const entry of advanced) {
+        cumulative+=entry.weight;
+        const next=Math.round((1000000-spent)*cumulative/total);
+        result[entry.id].push(next-allocated); allocated=next;
+    }
+    return result;
+})();
 const level = id => treeLevels[id] || 0;
-const startSlots = () => 5 + level("slots");
+function treeBonus(stat) {
+    return treeNodes.reduce((sum,n)=>sum+(n.stat===stat ? n.amount*level(n.id) : 0),0);
+}
+const treeComplete = () => treeNodes.every(n=>level(n.id)>=n.max);
+const treeProgress = () => treeNodes.reduce((sum,n)=>sum+level(n.id),0);
+const treeMaxLevels = () => treeNodes.reduce((sum,n)=>sum+n.max,0);
+function ascensionMultiplier(kind) {
+    if (!ascensions) return 1;
+    const first={income:100,luck:20,rp:10}[kind];
+    const growth={income:5,luck:3,rp:2}[kind];
+    return Math.min(1e60,first*Math.pow(growth,Math.min(ascensions-1,500)));
+}
+
+const startSlots = () => 5 + level("slots") + treeBonus("slots");
 const startCoins = () => 100 + 500 * level("start");
-const treeIncome = () => 1 + .25*level("wealth") + .5*level("wealth2") + level("wealth3") + 2*level("wealth4");
-const treeLuck = () => 1 + .1*level("luck") + .2*level("luck2") + .4*level("luck3") + .75*level("luck4");
+const treeIncome = () => (1 + .25*level("wealth") + .5*level("wealth2") + level("wealth3") + 2*level("wealth4")) * (1 + treeBonus("income"));
+const treeLuck = () => (1 + .1*level("luck") + .2*level("luck2") + .4*level("luck3") + .75*level("luck4")) * (1 + treeBonus("luck"));
 const rollCost = () => Math.max(1, Math.round(25 * (1 - .1*level("discount") - .05*level("discount2"))));
 function rollDuration() {
     const duration = 1750 * Math.pow(.85, level("speed1")) * Math.pow(.83, level("speed2"))
         * Math.pow(.82, level("speed3")) * Math.pow(.8, level("speed4")) * (activeWorldEvent().event?.speed || 1);
-    return Math.max(50, Math.round(duration / tuning.speed));
+    return Math.max(50, Math.round(duration / (tuning.speed * (1 + treeBonus("speed")))));
 }
-// Coin-shop upgrades grow gently so the rebirth income multiplier remains useful.
+
+const coinUpgradeMax = kind => kind === "slots" ? 20 : 60;
 function coinUpgradeCost(kind) {
-    const base = kind === "luck" ? 100 : kind === "income" ? 150 : 500;
-    const rank = kind === "luck" ? luckLevel : kind === "income" ? incomeLevel : slotLevel;
-    return Math.ceil(base * Math.pow(2.25, rank));
+    const base=kind==="luck" ? 100 : kind==="income" ? 150 : 500;
+    const rank=kind==="luck" ? luckLevel : kind==="income" ? incomeLevel : slotLevel;
+    // Smooth early prices; later purchases grow faster as income rises.
+    return Math.ceil(base * Math.pow(1.55,rank) * (1 + rank*.08));
 }
-const nodeCost = n => 3 * n.base * Math.pow(5, level(n.id));
+const nodeCost = n => treePrices[n.id]?.[level(n.id)] || 0;
+
 const nodeUnlocked = n => !n.need || level(n.need[0]) >= n.need[1];
 
 const rebirthRequirement = () => 10000;
@@ -1148,18 +1236,22 @@ const rebirthRequirement = () => 10000;
 const RP_BASE = 3;
 function pointReward(balance = coins) {
     if (!Number.isFinite(balance) || balance < 10000) return 0;
-    return RP_BASE + Math.floor((balance - 10000) / 1000) * 0.25;
+    return (RP_BASE + Math.floor((balance - 10000) / 1000) * 0.25) * ascensionMultiplier("rp") * (1 + treeBonus("rp"));
 }
+
 function pointThreshold(pointsAlready) {
-    if (pointsAlready < RP_BASE) return 10000;
-    return 10000 + (Math.floor((pointsAlready - RP_BASE) / 0.25) + 1) * 1000;
+    const mult=ascensionMultiplier("rp") * (1 + treeBonus("rp"));
+    const raw=pointsAlready/mult;
+    if(raw<RP_BASE) return 10000;
+    return 10000 + (Math.floor((raw-RP_BASE)/.25 + 1e-8)+1)*1000;
 }
+
 const formatRP = n => n.toLocaleString(undefined, {maximumFractionDigits: 2});
 const rebirthLuck = () => 1 + rebirths * .1;
-function getLuck() { return (1 + luckLevel * .25) * treeLuck() * rebirthLuck() * tuning.luck * (activeWorldEvent().event?.luck || 1); }
-const incomeMultiplier = () => (1 + rebirths) * treeIncome() * tuning.income * achievementIncome();
+function getLuck() { return Math.min(1e100, Math.pow(1.14,luckLevel) * treeLuck() * rebirthLuck() * tuning.luck * ascensionMultiplier("luck") * (activeWorldEvent().event?.luck || 1)); }
+const incomeMultiplier = () => (1 + rebirths) * treeIncome() * tuning.income * achievementIncome() * ascensionMultiplier("income");
 const $ = id => document.getElementById(id);
-const format = n => Math.floor(n).toLocaleString();
+const format = n => Math.abs(n)>=1e15 ? n.toExponential(2) : Math.floor(n).toLocaleString();
 const message = text => { $("message").textContent = text; };
 function notify(text) {
     if ($("gamePanel").open) $("notice").textContent = text;
@@ -1171,14 +1263,14 @@ function getIncome(withEvent = true) {
         const r = collection[i];
         return sum + (r ? r.income * (r.chance >= 1000 ? (event?.ancient || 1) : 1) : 0);
     }, 0);
-    return base * (1 + incomeLevel * .5) * incomeMultiplier() * (event?.income || 1);
+    return base * Math.pow(1.2,incomeLevel) * incomeMultiplier() * (event?.income || 1);
 }
 function saveGame() {
     if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
     accrueIncome();
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({
-            coins, luckLevel, incomeLevel, rebirths, collectionPacked:packedInventory(), equipped,
+            coins, luckLevel, incomeLevel, rebirths, ascensions, collectionPacked:packedInventory(), equipped,
             pedestalSlots, slotLevel, discoveredRelics, claimedAchievements,
             maxSlots, rebirthPoints, treeLevels, meta, tuning, lastSaved: Date.now()
         }));
@@ -1232,17 +1324,18 @@ function loadGame() {
         tuning = normalizeTuning(data.tuning);
         const number = (v, fallback) => Number.isFinite(v) && v >= 0 ? v : fallback;
         coins = number(data.coins, 100);
-        luckLevel = Math.floor(number(data.luckLevel, 0));
-        incomeLevel = Math.floor(number(data.incomeLevel, 0));
+        luckLevel = Math.min(60,Math.floor(number(data.luckLevel, 0)));
+        incomeLevel = Math.min(60,Math.floor(number(data.incomeLevel, 0)));
         rebirths = Math.floor(number(data.rebirths, 0));
+        ascensions = Math.min(1000,Math.floor(number(data.ascensions,0)));
         rebirthPoints = number(data.rebirthPoints, 0);
         treeLevels = {};
         for (const n of treeNodes) {
             const rank = Math.min(n.max, Math.floor(number(data.treeLevels?.[n.id], 0)));
             if (rank) treeLevels[n.id] = rank;
         }
-        slotLevel = Math.floor(number(data.slotLevel, 0));
-        pedestalSlots = Math.max(startSlots(), Math.floor(number(data.pedestalSlots, startSlots() + slotLevel)));
+        slotLevel = Math.min(20,Math.floor(number(data.slotLevel, 0)));
+        pedestalSlots = Math.max(startSlots(), Math.min(startSlots()+20, Math.floor(number(data.pedestalSlots, startSlots() + slotLevel))));
         collection = typeof data.collectionPacked === "string" ? unpackInventory(data.collectionPacked)
             : Array.isArray(data.collection) ? data.collection.map((item,i) => {
             const name = migrateRelicName(item?.name);
@@ -1353,15 +1446,25 @@ function renderStats() {
     luck = getLuck();
     setText("luck", luck.toFixed(2) + "x");
     setText("rebirths", rebirths);
+    setText("ascensionCount", ascensions);
+    setText("topOdds", "Rarest relic roll chance: 1 in " + format(Math.ceil(effectiveChance(relics.at(-1).chance,luck))));
     setText("rebirthIncome", incomeMultiplier().toFixed(2) + "x");
-    setText("rebirthLuck", (rebirthLuck() * treeLuck() * tuning.luck).toFixed(2) + "x");
+    setText("rebirthLuck", (rebirthLuck() * treeLuck() * tuning.luck * ascensionMultiplier("luck")).toFixed(2) + "x");
     setText("rollPrice", "Cost: " + rollCost() + " coins per roll");
     setText("rollSpeed", "Spin time: " + (rollDuration() / 1000).toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + "s");
     setText("rebirthBonus", "Permanent income: " + incomeMultiplier().toFixed(2) + "x · Rebirth luck: " + rebirthLuck().toFixed(2) + "x.");
     setText("rebirthPointsDisplay", "Rebirth points: " + formatRP(rebirthPoints));
     setText("rebirthRequirementDisplay", "Minimum: 10,000 coins · Current payout: " + pointReward() +
         " RP · Next payout at " + format(pointThreshold(pointReward())) + " coins");
+
     setText("treePointCount", formatRP(rebirthPoints) + " RP");
+    if ($("panel-upgrades") && !$("panel-upgrades").hidden) {
+        for (const button of $("upgradeList").querySelectorAll("button[data-action]")) {
+            const kind=button.dataset.action;
+            const rank=kind==="luck" ? luckLevel : kind==="income" ? incomeLevel : slotLevel;
+            button.disabled=rank>=coinUpgradeMax(kind) || coins<coinUpgradeCost(kind);
+        }
+    }
 }
 let lastRollMessageAt = 0;
 function rollMessage(text) {
@@ -1600,7 +1703,7 @@ function normalizeTuning(value) {
     const result = defaultTuning();
     for (const key of Object.keys(result)) {
         const n = Number(value?.[key]);
-        if (Number.isFinite(n) && n >= .1 && n <= 1000) result[key] = n;
+        if (Number.isFinite(n) && n >= .1 && n <= (key === "luck" ? 1e12 : 1000)) result[key] = n;
     }
     return result;
 }
@@ -1616,9 +1719,9 @@ function applyPowers() {
         notify("Fill in all four settings first."); return;
     }
     const values = fields.map(id => Number($(id).value));
-    if (values.some(n => !Number.isFinite(n)) || values.slice(0,3).some(n => n < .1 || n > 1000)
+    if (values.some(n => !Number.isFinite(n)) || values.slice(0,3).some((n,i) => n < .1 || n > (i===0 ? 1e12 : 1000))
         || !Number.isInteger(values[3]) || values[3] < 0 || values[3] > 1000000) {
-        notify("Use multipliers from 0.1 to 1,000 and a whole rebirth count from 0 to 1,000,000."); return;
+        notify("Use luck up to 1 trillion, income and speed up to 1,000, and whole rebirths up to 1,000,000."); return;
     }
     tuning = normalizeTuning({luck:values[0],income:values[1],speed:values[2]});
     meta.maxRebirths = Math.max(meta.maxRebirths || 0, rebirths, values[3]);
@@ -1630,7 +1733,7 @@ async function resetEverything() {
     if (rolling) { notify("Wait for the current roll to finish."); return; }
     if (!await gameConfirm("Hard reset all progress?", "All RNG Relics progress, locked relics, points and settings will be erased.", "Hard reset")) return;
     stopAutoRoll();
-    coins = 100; luckLevel = 0; incomeLevel = 0; rebirths = 0;
+    coins = 100; luckLevel = 0; incomeLevel = 0; rebirths = 0; ascensions = 0;
     collection = []; packedCache = ""; packedDirty = false; equipped = []; pedestalSlots = 5; slotLevel = 0; maxSlots = 5;
     discoveredRelics = []; claimedAchievements = []; rebirthPoints = 0; treeLevels = {};
     meta = META_DEFAULTS(); tuning = defaultTuning();
@@ -1642,6 +1745,7 @@ const panels = [
     ["inventory", "🏛️ Relic Inventory"],
     ["upgrades", "⚒️ Upgrades"],
     ["rebirth", "♻️ Rebirth"],
+    ["ascension", "🌟 Ascension"],
     ["achievements", "🏆 Achievements"],
     ["index", "📖 Relic Index"],
     ["challenges", "📅 Challenges"],
@@ -1688,14 +1792,20 @@ function setupMenus() {
         <p id="rebirthRequirementDisplay"></p><p id="rebirthBonus"></p>
         <button data-action="rebirth">REBIRTH</button>
         <button data-action="tree">🌳 Rebirth Upgrade Tree</button>`;
+
+    $("panel-ascension").innerHTML = '<div class="ascension-card"><div class="eyebrow">Beyond rebirth</div>' +
+        '<h3>🌟 Ascension</h3><p>Max every rebirth tree upgrade to ascend. Ascension resets all progress except your ascension count and its permanent bonuses.</p>' +
+        '<p id="ascensionProgress"></p><div class="ascension-meter"><span id="ascensionBar"></span></div>' +
+        '<div id="ascensionBonuses"></div><button data-action="ascend" id="ascendButton">Ascend</button></div>';
     const tree = document.createElement("section");
+
     tree.id = "panel-tree"; tree.className = "panel"; tree.hidden = true;
     $("gamePanelContent").appendChild(tree);
     $("panel-achievements").innerHTML = '<p id="achievementProgress"></p><div class="grid" id="achievementList"></div>';
     $("panel-index").innerHTML = '<p id="indexProgress"></p><div class="grid" id="relicIndex"></div>';
     $("panel-powers").innerHTML = '<h3>Gameplay settings</h3><p>Multipliers apply on top of your existing upgrades and rebirth bonuses.</p>' +
         '<div class="powers-fields">' +
-        '<label>Luck multiplier <input id="powerLuck" type="number" min="0.1" max="1000" step="any"></label>' +
+        '<label>Luck multiplier <input id="powerLuck" type="number" min="0.1" max="1000000000000" step="any"></label>' +
         '<label>Income multiplier <input id="powerIncome" type="number" min="0.1" max="1000" step="any"></label>' +
         '<label>Roll speed multiplier <input id="powerSpeed" type="number" min="0.1" max="1000" step="any"></label>' +
         '<label>Rebirth count <input id="powerRebirths" type="number" min="0" max="1000000" step="1"></label></div>' +
@@ -1712,6 +1822,7 @@ function setupMenus() {
         else if (action === "unequip") { equipped = []; update(); notify("All relics unequipped."); }
         else if (action === "luck" || action === "income" || action === "slots") upgrade(action);
         else if (action === "rebirth") rebirth();
+        else if (action === "ascend") ascend();
         else if (action === "tree") showTree();
         else if (action === "backRebirth") showRebirth();
         else if (action === "buyTree") buyTree(b.dataset.value);
@@ -1738,6 +1849,8 @@ function showRebirth() {
     $("gamePanel").scrollTop = 0;
 }
 function renderTree() {
+    const oldScroll=$("goldTree")?.parentElement;
+    const scrollX=oldScroll?.scrollLeft || 0, scrollY=oldScroll?.scrollTop || 0;
     const tree = $("panel-tree");
     tree.innerHTML = `
         <div class="tree-head">
@@ -1745,12 +1858,12 @@ function renderTree() {
             <span class="tree-points">✦ <span id="treePointCount">${formatRP(rebirthPoints)} RP</span> remaining</span>
         </div>
         <div class="tree-intro"><h3>Golden Ascension</h3>
-        <p>Spend RP on permanent bonuses. Higher tiers cost more. Each additional level costs 5× the previous level. Follow each branch upward to unlock stronger upgrades.</p></div>
+        <p>Spend RP on permanent bonuses. Higher tiers cost more. The complete tree costs 1,000,000 RP. Follow each branch upward to unlock stronger upgrades and prepare for ascension.</p></div>
         <div class="tree-scroll"><div class="gold-tree" id="goldTree">
             <svg class="tree-lines" aria-hidden="true"></svg>
-            <div class="tree-limbs">${["Wealth","Discovery","Chamber","Roulette"].map((branch, branchIndex) => `
+            <div class="tree-limbs">${["Wealth","Discovery","Chamber","Roulette","Legacy"].map((branch, branchIndex) => `
                 <div class="tree-limb">
-                    <h4 class="limb-title">${["💰 Wealth","🍀 Discovery","🏛️ Chamber","🎰 Roulette"][branchIndex]}</h4>
+                    <h4 class="limb-title">${["💰 Wealth","🍀 Discovery","🏛️ Chamber","🎰 Roulette","✦ Legacy"][branchIndex]}</h4>
                     ${treeNodes.filter(n => n.branch === branch).reverse().map(n => {
                         const unlocked = nodeUnlocked(n), maxed = level(n.id) >= n.max;
                         const cost = nodeCost(n);
@@ -1761,12 +1874,14 @@ function renderTree() {
                             <div class="node-level">Level ${level(n.id)} / ${n.max}</div>
                             ${unlocked ? "" : '<p class="node-requirement">Requires ' + prerequisite + '</p>'}
                             <button data-action="buyTree" data-value="${n.id}" ${!unlocked || maxed || rebirthPoints < cost ? "disabled" : ""}>
-                            ${maxed ? "Maxed" : !unlocked ? "Locked" : "Buy · " + cost + " RP"}</button>
+                            ${maxed ? "Maxed" : !unlocked ? "Locked" : "Buy · " + formatRP(cost) + " RP"}</button>
                         </div>`;
                     }).join("")}
                 </div>`).join("")}</div>
             <div class="tree-root">✦ Ascension root</div>
         </div></div>`;
+    const scroller=$("goldTree")?.parentElement;
+    if (scroller) { scroller.scrollLeft=scrollX; scroller.scrollTop=scrollY; }
     requestAnimationFrame(drawGoldTree);
 }
 function drawGoldTree() {
@@ -1872,17 +1987,18 @@ function render() {
         ["income","💰 Income Boost",incomeLevel,coinUpgradeCost("income")],
         ["slots","🏛️ Pedestal Expansion",slotLevel,coinUpgradeCost("slots")]
     ].map(([id,name,level,cost]) => `<div class="relic"><h3>${name}</h3>
-        <p>Level: ${level}</p><p>Cost: ${format(cost)}</p>
-        <button data-action="${id}">Upgrade</button></div>`).join("");
+        <p>${id==="luck" ? "1.14× luck per level" : id==="income" ? "1.20× income per level" : "+1 pedestal per level"}</p><p>Level: ${level} / ${coinUpgradeMax(id)}</p><p>${level>=coinUpgradeMax(id) ? "Maxed" : "Cost: " + format(cost)}</p>
+        <button data-action="${id}" ${level>=coinUpgradeMax(id) || coins<cost ? "disabled" : ""}>Upgrade</button></div>`).join("");
     if (!$("panel-index").hidden) {
     const found = relics.filter(r => discoveredRelics.includes(r.name)).length;
     $("indexProgress").textContent = `Discovered: ${found} / ${relics.length} (${Math.floor(found / relics.length * 100)}%)`;
     $("relicIndex").innerHTML = relics.map(r => {
         const known = discoveredRelics.includes(r.name);
         return `<div class="relic" style="opacity:${known ? 1 : .45}"><h2>${known ? r.emoji : "🔒"}</h2>
-        <strong>${known ? r.name : "Undiscovered"}</strong><p>${r.rarity}</p><p>1 in ${format(r.chance)}</p></div>`;
+        <strong>${known ? r.name : "Undiscovered"}</strong><p>${r.rarity}</p><p>Base 1 in ${format(r.chance)} · Current check 1 in ${format(Math.ceil(effectiveChance(r.chance,luck)))}</p></div>`;
     }).join("");
     }
+    if (!$("panel-ascension").hidden) renderAscension();
     if (!$("panel-achievements").hidden) renderAchievementUI();
     renderExtras();
 }
@@ -1900,6 +2016,9 @@ function equipBest() {
     update(); notify("Best relics equipped!");
 }
 function upgrade(kind) {
+    if (!["luck","income","slots"].includes(kind)) return;
+    const rank=kind==="luck" ? luckLevel : kind==="income" ? incomeLevel : slotLevel;
+    if (rank>=coinUpgradeMax(kind)) { notify("Upgrade maxed."); return; }
     const cost = coinUpgradeCost(kind);
     if (coins < cost) { notify("Not enough coins!"); return; }
     coins -= cost;
@@ -1908,13 +2027,39 @@ function upgrade(kind) {
     else { slotLevel++; pedestalSlots++; maxSlots = Math.max(maxSlots, pedestalSlots); }
     update(); notify("Upgrade purchased!");
 }
+
+function renderAscension() {
+    const count=treeProgress(), max=treeMaxLevels();
+    setText("ascensionProgress", "Tree progress: " + count + " / " + max + " levels · Ascensions: " + ascensions);
+    $("ascensionBar").style.width=(count/max*100)+"%";
+    $("ascensionBonuses").innerHTML =
+        '<p>Next ascension bonuses</p><div class="ascension-bonuses">' +
+        ["income","luck","rp"].map((k,i)=>'<div><strong>'+["Coins / sec","Luck","RP payout"][i]+'</strong><span>'+
+            Math.min(1e60,({income:100,luck:20,rp:10}[k])*Math.pow({income:5,luck:3,rp:2}[k],Math.min(ascensions,500))).toExponential(2)+'×</span></div>').join("")+'</div>';
+    $("ascendButton").disabled=!treeComplete() || ascensions>=1000;
+    setText("ascendButton", treeComplete() ? "Ascend · Reset progress" : "Max the tree to ascend");
+}
+async function ascend() {
+    if (rolling || !treeComplete() || ascensions>=1000) return;
+    if (!await gameConfirm("Confirm ascension", "Reset coins, relics, upgrades, RP, rebirths, achievements and index? Your ascension bonuses will increase.", "Ascend")) return;
+    stopAutoRoll();
+    ascensions++;
+    coins=100; luckLevel=0; incomeLevel=0; rebirths=0;
+    collection=[]; packedCache=""; packedDirty=false; equipped=[];
+    pedestalSlots=5; slotLevel=0; maxSlots=5;
+    discoveredRelics=[]; claimedAchievements=[]; rebirthPoints=0; treeLevels={};
+    meta=META_DEFAULTS(); tuning=defaultTuning();
+    ensurePeriods(); luck=getLuck(); lastTick=Date.now();
+    initRoulette(); update(); saveGame(); renderAscension();
+    notify("Ascension complete! Permanent bonuses are active.");
+}
 async function rebirth() {
     if (rolling) { notify("Wait for the current roll to finish."); return; }
     const required = rebirthRequirement(), reward = pointReward();
     if (!Number.isFinite(required) || coins < required) {
         notify("You need " + format(required) + " coins to rebirth."); return;
     }
-    if (!await gameConfirm("Confirm rebirth", "Rebirth for " + reward + " RP? Coins and coin upgrades reset. Locked relics, tree upgrades, index and achievements stay.", "Rebirth")) return;
+    if (!await gameConfirm("Confirm rebirth", "Rebirth for " + formatRP(reward) + " RP? Coins and coin upgrades reset. Locked relics, tree upgrades, index and achievements stay.", "Rebirth")) return;
     stopAutoRoll();
     rebirthPoints += reward;
     rebirths++; track("ascend");
@@ -1926,13 +2071,28 @@ async function rebirth() {
     update(); saveGame();
     notify("Rebirth complete! +" + reward + " RP. Income multiplier: " + incomeMultiplier().toFixed(2) + "x.");
 }
+
+// Luck compresses the base rarity curve. The rarest relic is checked first.
+function effectiveChance(base, luckValue=luck) {
+    const l=Math.max(.1,Math.min(1e100,luckValue));
+    const exponent=l<1 ? Math.min(4,1/l) : Math.max(.08,1/(1+.95*Math.log10(l)));
+    return Math.max(1,Math.pow(base,exponent));
+}
+let oddsLuck=-1, rollOdds=[];
+function getRollOdds(l) {
+    if (l!==oddsLuck) {
+        oddsLuck=l; rollOdds=relics.map(r=>1/effectiveChance(r.chance,l));
+    }
+    return rollOdds;
+}
 function performRoll() {
     if (coins < rollCost()) return null;
     coins -= rollCost();
     luck = getLuck();
+    const odds=getRollOdds(luck);
     let chosen = relics[0];
     for (let i = relics.length - 1; i >= 1; i--) {
-        if (Math.random() < Math.min(1, luck / relics[i].chance)) {
+        if (Math.random() < odds[i]) {
             chosen = relics[i]; break;
         }
     }
